@@ -48,8 +48,8 @@ WHEN = datetime(2026, 12, 15, 22, 1, tzinfo=UTC)
             "scryfall/rulings: sem novidade (2026-12-15 22:01 UTC)",
         ),
         (
-            DatasetResult("scryfall", "migrations", Outcome.DOWNLOADED, WHEN, detail="3 novas"),
-            "scryfall/migrations: atualizado, 3 novas (2026-12-15 22:01 UTC)",
+            DatasetResult("scryfall", "x", Outcome.DOWNLOADED, WHEN, detail="3 novas"),
+            "scryfall/x: atualizado, 3 novas (2026-12-15 22:01 UTC)",
         ),
         (
             DatasetResult("spellbook", "variants", Outcome.FAILED, detail="HTTP 503"),
@@ -64,16 +64,14 @@ def test_format_result(result: DatasetResult, expected: str) -> None:
 def test_format_summary() -> None:
     summary = LoadSummary(
         cards=39415,
-        printings=120307,
-        printings_skipped=0,
-        migrations_applied=3512,
+        paper_cards=37612,
         rulings=80941,
         tags=4610,
         taggings=242705,
         seconds=58.4,
     )
     assert format_summary(summary) == (
-        "carga: 39.415 cartas, 120.307 impressões, 80.941 rulings, "
-        "4.610 tags com 242.705 marcações, 3.512 migrações aplicadas, em 58 s"
+        "carga: 39.415 cartas, 37.612 em papel, 80.941 rulings, "
+        "4.610 tags com 242.705 marcações, em 58 s"
     )
     assert format_summary(None) == "carga: nenhum snapshot novo"

@@ -51,19 +51,6 @@ class IngestionRun(Base):
     loaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class ScryfallMigration(Base):
-    __tablename__ = "scryfall_migration"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
-    performed_at: Mapped[date] = mapped_column(Date)
-    strategy: Mapped[str] = mapped_column(String(16))
-    old_scryfall_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
-    new_scryfall_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    note: Mapped[str | None] = mapped_column(Text)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
 class Card(Base):
     __tablename__ = "card"
     __table_args__ = (
@@ -138,21 +125,6 @@ class CardType(Base):
     face_index: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     kind: Mapped[str] = mapped_column(String(8), primary_key=True)
     value: Mapped[str] = mapped_column(Text, primary_key=True)
-
-
-class Printing(Base):
-    __tablename__ = "printing"
-    __table_args__ = (Index("ix_printing_oracle_id", "oracle_id"),)
-
-    scryfall_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
-    oracle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("card.oracle_id", ondelete="CASCADE"))
-    set: Mapped[str] = mapped_column(String(16))
-    collector_number: Mapped[str] = mapped_column(String(32))
-    lang: Mapped[str] = mapped_column(String(8))
-    released_at: Mapped[date] = mapped_column(Date)
-    games: Mapped[list[str]] = mapped_column(ARRAY(Text))
-    digital: Mapped[bool] = mapped_column(Boolean)
-    prices: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
 
 class Ruling(Base):

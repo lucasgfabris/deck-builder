@@ -22,13 +22,7 @@ def scryfall_card(name: str, **overrides: Any) -> dict[str, Any]:
         "color_identity": ["G"],
         "keywords": [],
         "legalities": {"commander": "legal"},
-        "set": "tst",
-        "collector_number": "1",
-        "lang": "en",
-        "released_at": "2026-01-01",
         "games": ["paper"],
-        "digital": False,
-        "prices": {"usd": "0.10"},
     }
     card.update(overrides)
     return card

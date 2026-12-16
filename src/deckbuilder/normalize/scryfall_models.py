@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from datetime import date
 
 from pydantic import BaseModel
@@ -46,23 +47,41 @@ class ScryfallCard(BaseModel):
     edhrec_rank: int | None = None
     card_faces: list[ScryfallFace] | None = None
     all_parts: list[RelatedPart] | None = None
-    set: str
-    collector_number: str
-    lang: str
-    released_at: date
-    games: list[str] = []
-    digital: bool = False
-    prices: dict[str, str | None] = {}
 
     @property
     def resolved_oracle_id(self) -> uuid.UUID:
-        """`reversible_card` não tem `oracle_id` no topo: ele fica em cada face."""
-        if self.oracle_id is not None:
-            return self.oracle_id
-        for face in self.card_faces or []:
-            if face.oracle_id is not None:
-                return face.oracle_id
-        raise ValueError(f"carta sem oracle_id: {self.name} ({self.id})")
+        return _resolve_oracle_id(self.oracle_id, self.card_faces, self.name)
+
+
+class FaceOracleId(BaseModel):
+    oracle_id: uuid.UUID | None = None
+
+
+class PrintingGames(BaseModel):
+    """Só o que a carga lê de cada impressão do `default_cards`."""
+
+    name: str
+    oracle_id: uuid.UUID | None = None
+    card_faces: list[FaceOracleId] | None = None
+    games: list[str] = []
+
+    @property
+    def resolved_oracle_id(self) -> uuid.UUID:
+        return _resolve_oracle_id(self.oracle_id, self.card_faces, self.name)
+
+
+def _resolve_oracle_id(
+    oracle_id: uuid.UUID | None,
+    faces: Sequence[ScryfallFace | FaceOracleId] | None,
+    name: str,
+) -> uuid.UUID:
+    """`reversible_card` não tem `oracle_id` no topo: ele fica em cada face."""
+    if oracle_id is not None:
+        return oracle_id
+    for face in faces or ():
+        if face.oracle_id is not None:
+            return face.oracle_id
+    raise ValueError(f"carta sem oracle_id: {name}")
 
 
 class ScryfallRuling(BaseModel):

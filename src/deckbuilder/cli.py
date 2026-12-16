@@ -82,13 +82,10 @@ def format_summary(summary: LoadSummary | None) -> str:
         return "carga: nenhum snapshot novo"
     parts = [
         f"{_thousands(summary.cards)} cartas",
-        f"{_thousands(summary.printings)} impressões",
+        f"{_thousands(summary.paper_cards)} em papel",
         f"{_thousands(summary.rulings)} rulings",
         f"{_thousands(summary.tags)} tags com {_thousands(summary.taggings)} marcações",
-        f"{_thousands(summary.migrations_applied)} migrações aplicadas",
     ]
-    if summary.printings_skipped:
-        parts.append(f"{_thousands(summary.printings_skipped)} impressões sem carta ignoradas")
     return f"carga: {', '.join(parts)}, em {summary.seconds:.0f} s"
 
 

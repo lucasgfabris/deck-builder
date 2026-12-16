@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import orjson
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import bindparam, delete, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -20,15 +20,17 @@ from deckbuilder.db.models import (
     CardKeyword,
     CardTag,
     CardType,
-    Printing,
     Ruling,
-    ScryfallMigration,
     Tag,
     TagEdge,
 )
 from deckbuilder.normalize.card import normalize_card
-from deckbuilder.normalize.printings import printing_row
-from deckbuilder.normalize.scryfall_models import OracleTag, ScryfallCard, ScryfallRuling
+from deckbuilder.normalize.scryfall_models import (
+    OracleTag,
+    PrintingGames,
+    ScryfallCard,
+    ScryfallRuling,
+)
 
 BATCH_SIZE = 2000
 TAGGER_SOURCE = "tagger"
@@ -38,9 +40,7 @@ TAG_COLUMNS = ("slug", "label", "type", "description", "aliases")
 @dataclass(frozen=True)
 class LoadSummary:
     cards: int
-    printings: int
-    printings_skipped: int
-    migrations_applied: int
+    paper_cards: int
     rulings: int
     tags: int
     taggings: int
@@ -66,15 +66,12 @@ def load_all(session_factory: sessionmaker[Session], snapshots: dict[str, Path])
     with session_factory.begin() as session:
         cards = load_oracle_cards(session, snapshots["oracle_cards"])
         known = set(session.scalars(select(Card.oracle_id)))
-        printings, skipped = load_printings(session, snapshots["default_cards"], known)
-        migrations = apply_migrations(session)
+        paper_cards = mark_paper_available(session, snapshots["default_cards"])
         rulings = load_rulings(session, snapshots["rulings"], known)
         tags, taggings = load_oracle_tags(session, snapshots["oracle_tags"], known)
     return LoadSummary(
         cards=cards,
-        printings=printings,
-        printings_skipped=skipped,
-        migrations_applied=migrations,
+        paper_cards=paper_cards,
         rulings=rulings,
         tags=tags,
         taggings=taggings,
@@ -137,65 +134,20 @@ def _resolve_partner_with(session: Session) -> None:
     )
 
 
-def load_printings(session: Session, path: Path, known: set[uuid.UUID]) -> tuple[int, int]:
-    """R5: `paper_available` vem de alguma impressão com `paper` em `games`."""
-    session.execute(delete(Printing))
-    count = skipped = 0
-    for batch in batched(iter_jsonl(path)):
-        rows = []
-        for raw in batch:
-            row = printing_row(ScryfallCard.model_validate(raw))
-            if row["oracle_id"] in known:
-                rows.append(row)
-            else:
-                skipped += 1
-        if rows:
-            session.execute(insert(table_of(Printing)), rows)
-        count += len(rows)
+def mark_paper_available(session: Session, path: Path) -> int:
+    """R5: lê todas as impressões do `default_cards` só para saber quais cartas existem em
+    papel. Nada das impressões é gravado."""
+    paper: set[uuid.UUID] = set()
+    for raw in iter_jsonl(path):
+        printing = PrintingGames.model_validate(raw)
+        if "paper" in printing.games:
+            paper.add(printing.resolved_oracle_id)
     session.execute(
-        text(
-            """
-            UPDATE card AS c
-            SET paper_available = EXISTS (
-                SELECT 1 FROM printing AS p
-                WHERE p.oracle_id = c.oracle_id AND 'paper' = ANY (p.games)
-            )
-            """
+        text("UPDATE card SET paper_available = (oracle_id = ANY(:ids))").bindparams(
+            bindparam("ids", value=list(paper))
         )
     )
-    return count, skipped
-
-
-def apply_migrations(session: Session) -> int:
-    """R7: aplica as migrações pendentes do Scryfall à tabela `printing`."""
-    pending = list(
-        session.scalars(
-            select(ScryfallMigration)
-            .where(ScryfallMigration.applied_at.is_(None))
-            .order_by(ScryfallMigration.performed_at)
-        )
-    )
-    now = datetime.now(UTC)
-    for migration in pending:
-        if migration.strategy == "merge" and migration.new_scryfall_id is not None:
-            replacement_exists = session.get(Printing, migration.new_scryfall_id) is not None
-            if replacement_exists:
-                session.execute(
-                    delete(Printing).where(Printing.scryfall_id == migration.old_scryfall_id)
-                )
-            else:
-                session.execute(
-                    update(Printing)
-                    .where(Printing.scryfall_id == migration.old_scryfall_id)
-                    .values(scryfall_id=migration.new_scryfall_id)
-                )
-        else:
-            session.execute(
-                delete(Printing).where(Printing.scryfall_id == migration.old_scryfall_id)
-            )
-        migration.applied_at = now
-    session.flush()
-    return len(pending)
+    return session.scalar(text("SELECT count(*) FROM card WHERE paper_available")) or 0
 
 
 def load_rulings(session: Session, path: Path, known: set[uuid.UUID]) -> int:

@@ -11,9 +11,7 @@ from deckbuilder.db.models import (
     CardFace,
     CardKeyword,
     CardTag,
-    Printing,
     Ruling,
-    ScryfallMigration,
     TagEdge,
 )
 from deckbuilder.normalize.loader import load_all
@@ -100,17 +98,18 @@ def test_loads_cards_printings_rulings_and_tags(
         oracle_text="Partner with Krav, the Unredeemed (When this creature enters...)",
         keywords=["Partner with"],
     )
-    arena_only = scryfall_card("Digital Thing", games=["arena"], digital=True)
-    cards = [elves, krav, regna, arena_only]
-    orphan_print = scryfall_card("Orphan")
+    arena_only = scryfall_card("Digital Thing", games=["arena"])
+    digital_pick = scryfall_card("Old Card", games=["mtgo"])
+    paper_reprint = dict(digital_pick, id=str(uuid.uuid4()), games=["paper", "mtgo"])
+    cards = [elves, krav, regna, arena_only, digital_pick]
 
     summary = load_all(
-        session_factory, snapshot_set(tmp_path, cards, printings=[*cards, orphan_print])
+        session_factory,
+        snapshot_set(tmp_path, cards, printings=[*cards, paper_reprint, scryfall_card("Orphan")]),
     )
 
-    assert summary.cards == 4
-    assert summary.printings == 4
-    assert summary.printings_skipped == 1
+    assert summary.cards == 5
+    assert summary.paper_cards == 4
     assert summary.rulings == 1
     assert summary.tags == 2
     assert summary.taggings == 1
@@ -118,6 +117,7 @@ def test_loads_cards_printings_rulings_and_tags(
         by_name = {card.name: card for card in session.scalars(select(Card))}
         assert by_name["Llanowar Elves"].paper_available is True
         assert by_name["Digital Thing"].paper_available is False
+        assert by_name["Old Card"].paper_available is True
         assert by_name["Krav, the Unredeemed"].partner_with_oracle_id == uuid.UUID(
             regna["oracle_id"]
         )
@@ -139,7 +139,6 @@ def test_reload_removes_cards_missing_from_new_snapshot(
     with session_factory() as session:
         assert list(session.scalars(select(Card.name))) == ["Keep"]
     assert count(session_factory, CardFace) == 1
-    assert count(session_factory, Printing) == 1
     assert count(session_factory, Ruling) == 1
 
 
@@ -150,39 +149,3 @@ def test_reload_is_idempotent(session_factory: sessionmaker[Session], tmp_path: 
     assert count(session_factory, Card) == 2
     assert count(session_factory, CardFace) == 2
     assert count(session_factory, CardTag) == 1
-
-
-def test_applies_pending_migrations(session_factory: sessionmaker[Session], tmp_path: Path) -> None:
-    card = scryfall_card("Merged")
-    old_print = scryfall_card("Merged", oracle_id=card["oracle_id"], collector_number="2")
-    deleted_print = scryfall_card("Merged", oracle_id=card["oracle_id"], collector_number="3")
-    new_id = uuid.uuid4()
-    with session_factory.begin() as session:
-        session.add_all(
-            [
-                ScryfallMigration(
-                    id=uuid.uuid4(),
-                    performed_at="2026-11-12",
-                    strategy="merge",
-                    old_scryfall_id=uuid.UUID(old_print["id"]),
-                    new_scryfall_id=new_id,
-                ),
-                ScryfallMigration(
-                    id=uuid.uuid4(),
-                    performed_at="2026-11-12",
-                    strategy="delete",
-                    old_scryfall_id=uuid.UUID(deleted_print["id"]),
-                ),
-            ]
-        )
-
-    summary = load_all(
-        session_factory,
-        snapshot_set(tmp_path, [card], printings=[card, old_print, deleted_print]),
-    )
-
-    assert summary.migrations_applied == 2
-    with session_factory() as session:
-        ids = set(session.scalars(select(Printing.scryfall_id)))
-        assert ids == {uuid.UUID(card["id"]), new_id}
-        assert all(m.applied_at for m in session.scalars(select(ScryfallMigration)))

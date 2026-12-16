@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from deckbuilder.db.models import IngestionRun, RunStatus, ScryfallMigration
+from deckbuilder.db.models import IngestionRun, RunStatus
 from deckbuilder.ingest.bulk import BULK_TYPES
 from deckbuilder.ingest.bulk import SOURCE as SCRYFALL
 from deckbuilder.normalize.loader import LoadSummary, load_all
@@ -46,15 +46,12 @@ def run_load(
     overrides = overrides or {}
     with session_factory() as session:
         runs = latest_snapshots(session)
-        pending_migrations = session.scalar(
-            select(ScryfallMigration.id).where(ScryfallMigration.applied_at.is_(None)).limit(1)
-        )
     available = set(runs) | set(overrides)
     missing = [dataset for dataset in BULK_TYPES if dataset not in available]
     if missing:
         raise LoadError(f"sem snapshot de {', '.join(missing)}: rode `deckbuilder ingest` antes")
 
-    has_new = any(run.loaded_at is None for run in runs.values()) or pending_migrations
+    has_new = any(run.loaded_at is None for run in runs.values())
     if not (force or overrides or has_new):
         return None
 
