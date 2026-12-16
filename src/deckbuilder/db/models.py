@@ -31,6 +31,20 @@ class RunStatus(StrEnum):
     FAILED = "failed"
 
 
+class EnrichRun(Base):
+    """Cada `enrich` feito: a impressão digital diz com que ontologia e extrator foi."""
+
+    __tablename__ = "enrich_run"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    cards: Mapped[int] = mapped_column(Integer)
+    features: Mapped[int] = mapped_column(Integer)
+    finished_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class IngestionRun(Base):
     __tablename__ = "ingestion_run"
     __table_args__ = (

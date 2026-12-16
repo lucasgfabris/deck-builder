@@ -47,18 +47,7 @@ docker compose exec db rm /tmp/deckbuilder.dump
 
 O `pg_restore` leva um ou dois minutos e não mostra nada quando dá certo.
 
-## 5. Deixar o banco igual ao código
-
-```powershell
-uv run alembic upgrade head
-uv run deckbuilder enrich
-```
-
-O primeiro comando atualiza a estrutura do banco se o código for mais novo que o arquivo. O
-segundo recalcula os temas das cartas com a versão do código que você baixou (leva uns 40
-segundos). Rode os dois sempre que fizer `git pull`.
-
-## 6. Montar um deck
+## 5. Montar um deck
 
 ```powershell
 uv run deck "Krenko goblins"
@@ -69,13 +58,17 @@ uv run deck "tribal de shapeshifter com foco em copiar as criaturas"
 A lista sai no terminal, no formato da LigaMagic. No fim ele pergunta se quer salvar na Área
 de Trabalho. Tem mais exemplos e opções no `README.md`.
 
+Se o código for mais novo que o arquivo, o primeiro deck demora cerca de 1 minuto a mais: ele
+atualiza o banco e recalcula os temas das cartas sozinho, e avisa no terminal. Depois de um
+`git pull` acontece o mesmo, sem você precisar fazer nada.
+
 ## Depois
 
 - **Desligar o banco** (os dados ficam guardados): `docker compose stop`. Para ligar de novo:
   `docker compose up -d --wait`.
 - **Cartas de coleção nova**: o arquivo é uma foto do dia em que foi gerado. Para atualizar,
-  rode `uv run deckbuilder ingest` e depois `uv run deckbuilder enrich`. O `ingest` baixa os
-  dados do Scryfall e leva alguns minutos.
+  rode `uv run deckbuilder ingest`. Ele baixa os dados novos do Scryfall e dos combos e leva
+  alguns minutos.
 
 ## Se der problema
 
@@ -85,11 +78,11 @@ de Trabalho. Tem mais exemplos e opções no `README.md`.
 | `Cannot connect to the Docker daemon` ou `error during connect` | Abra o Docker Desktop e espere ele subir. |
 | `port is already allocated` ou `5432` em uso | Já tem um Postgres rodando no seu PC. Pare o outro ou troque `"5432:5432"` por `"5433:5432"` no `docker-compose.yml` e `localhost:5432` por `localhost:5433` no `.env`. |
 | `no such service: db` | Você não está dentro da pasta `deck-builder`. |
-| `relation "card" does not exist` ao rodar `deck` | O passo 4 não rodou ou falhou. Repita o passo 4. |
+| `o banco está vazio` ao rodar `deck` | O passo 4 não rodou ou falhou. Repita o passo 4. |
 
 ## Para quem gera o arquivo
 
-Com o banco atualizado (`ingest` e `enrich` rodados), de dentro da pasta do projeto:
+Com o banco atualizado (depois de um `ingest`), de dentro da pasta do projeto:
 
 ```powershell
 docker compose exec db pg_dump -U deckbuilder -d deckbuilder -Fc -f /tmp/deckbuilder.dump
@@ -98,6 +91,5 @@ docker compose exec db rm /tmp/deckbuilder.dump
 ```
 
 O arquivo fica com uns 50 MB e o Git ignora arquivos `.dump`: mande por Drive, WhatsApp ou
-pendrive. Ele só tem dados públicos (cartas, combos e tags),
-nada do `.env`. No Git Bash, rode `export MSYS_NO_PATHCONV=1` antes, senão o `/tmp` vira um
+pendrive. Ele só tem dados públicos (cartas, combos e tags), nada do `.env`. No Git Bash, rode `export MSYS_NO_PATHCONV=1` antes, senão o `/tmp` vira um
 caminho do Windows.

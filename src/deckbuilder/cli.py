@@ -1,29 +1,32 @@
 import io
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from pydantic import ValidationError
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session, sessionmaker
 
 from deckbuilder import __version__
 from deckbuilder.builder.explain import entries, render_markdown
 from deckbuilder.builder.pipeline import BuildError
 from deckbuilder.builder.service import Options, build_deck, write_deck
 from deckbuilder.config import get_settings
+from deckbuilder.db.migrate import upgrade_schema
+from deckbuilder.db.models import Card
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.desktop import deck_folder, desktop_dir
 from deckbuilder.enrich.ontology import OntologyError, load_ontology
-from deckbuilder.enrich.service import run_extraction
+from deckbuilder.enrich.service import enrich_is_current, ensure_enriched, ontology_fingerprint
 from deckbuilder.export import ligamagic
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
 from deckbuilder.normalize.loader import LoadSummary
 from deckbuilder.normalize.service import LoadError, dataset_of, run_load
-from deckbuilder.rules.decklist import DecklistError, parse_decklist
-from deckbuilder.rules.ruleset import Ruleset, RulesetError, active_ruleset
-from deckbuilder.rules.service import ValidationReport, validate_decklist
+from deckbuilder.rules.ruleset import RulesetError
 from deckbuilder.synergy.combos import sync_combos
 
 app = typer.Typer(
@@ -68,8 +71,9 @@ def ingest(
         bool, typer.Option("--reload", help="Recarrega os snapshots já baixados, sem baixar nada.")
     ] = False,
 ) -> None:
-    """Baixa os dados novos do Scryfall e do Commander Spellbook e carrega a base."""
+    """Baixa os dados novos do Scryfall e dos combos e recalcula funções e temas das cartas."""
     session_factory = get_sessionmaker()
+    _upgrade(session_factory, typer.echo)
     failed = False
     if from_snapshot is None and not reload:
         with RateLimitedClient() as client:
@@ -88,8 +92,50 @@ def ingest(
     combos = sync_combos(session_factory, force=summary is not None)
     if combos is not None:
         typer.echo(f"combos: {_thousands(combos)} carregados do Commander Spellbook")
+    enriched = _enrich(session_factory, force=summary is not None)
+    if enriched is not None:
+        typer.echo(enriched)
     if failed:
         raise typer.Exit(code=1)
+
+
+def _upgrade(session_factory: sessionmaker[Session], say: Callable[[str], None]) -> None:
+    if upgrade_schema(session_factory.kw["bind"]):
+        say("estrutura do banco atualizada")
+
+
+def _enrich(session_factory: sessionmaker[Session], force: bool = False) -> str | None:
+    """Recalcula funções e temas se as cartas, a ontologia ou o extrator mudaram."""
+    settings = get_settings()
+    try:
+        ontology = load_ontology(settings.ontology_dir)
+    except (OntologyError, ValidationError) as exc:
+        typer.echo(f"erro na ontologia: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    summary = ensure_enriched(session_factory, ontology, settings.ontology_dir, force)
+    if summary is None:
+        return None
+    return (
+        f"funções e temas: {_thousands(summary.cards)} cartas, "
+        f"{_thousands(summary.features)} marcações, em {summary.seconds:.0f} s"
+    )
+
+
+def _prepare(session_factory: sessionmaker[Session], say: Callable[[str], None]) -> None:
+    """Antes de montar: banco na última versão, com cartas, e features em dia com o código."""
+    _upgrade(session_factory, say)
+    with session_factory() as session:
+        if not session.scalar(select(exists().select_from(Card))):
+            typer.echo(
+                "erro: o banco está vazio. Rode `uv run deckbuilder ingest` ou restaure um banco "
+                "pronto (docs/banco-pronto.md).",
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        current = enrich_is_current(session, ontology_fingerprint(get_settings().ontology_dir))
+    if not current:
+        say("as regras das cartas mudaram; recalculando funções e temas (cerca de 1 minuto)...")
+        say(_enrich(session_factory, force=True) or "")
 
 
 def _thousands(value: int) -> str:
@@ -123,21 +169,6 @@ def format_result(result: DatasetResult) -> str:
     return f"{label}: {status}{extra}{when}"
 
 
-@app.command()
-def enrich() -> None:
-    """Extrai funções e temas das cartas pela ontologia (regras de texto e Oracle Tags)."""
-    try:
-        ontology = load_ontology(get_settings().ontology_dir)
-    except (OntologyError, ValidationError) as exc:
-        typer.echo(f"erro na ontologia: {exc}", err=True)
-        raise typer.Exit(code=2) from exc
-    summary = run_extraction(get_sessionmaker(), ontology)
-    typer.echo(
-        f"enrich: {_thousands(summary.cards)} cartas, "
-        f"{_thousands(summary.features)} funções e temas, em {summary.seconds:.0f} s"
-    )
-
-
 def build(
     idea: Annotated[str, typer.Argument(help="A ideia do deck em texto livre.")] = "",
     commander: Annotated[
@@ -167,6 +198,8 @@ def build(
         typer.echo("erro: passe uma ideia, --commander ou --theme", err=True)
         raise typer.Exit(code=2)
     settings = get_settings()
+    session_factory = get_sessionmaker()
+    _prepare(session_factory, lambda line: typer.echo(f"  {line}", err=True))
     options = Options(
         commanders=commander or [],
         themes=theme or [],
@@ -176,7 +209,7 @@ def build(
         exclude=exclude or [],
     )
     try:
-        with get_sessionmaker()() as session:
+        with session_factory() as session:
             result, ontology = build_deck(
                 session,
                 settings,
@@ -230,68 +263,5 @@ def _interactive() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-app.command("build")(build)
-
 deck_app = typer.Typer(add_completion=False)
 deck_app.command(help=build.__doc__)(build)
-
-
-@app.command()
-def validate(
-    decklist: Annotated[
-        Path,
-        typer.Argument(help="Lista no formato da LigaMagic.", exists=True, dir_okay=False),
-    ],
-    commander: Annotated[
-        list[str], typer.Option(help="Nome do comandante; repita para um par de comandantes.")
-    ],
-    companion: Annotated[str | None, typer.Option(help="Nome do companion.")] = None,
-    bracket: Annotated[
-        int | None, typer.Option(help="Confere os limites deste bracket (1 a 5).")
-    ] = None,
-) -> None:
-    """Valida uma lista de deck pelas regras do Commander."""
-    try:
-        lines = parse_decklist(decklist.read_text(encoding="utf-8-sig"))
-        ruleset = active_ruleset(get_settings().rulesets_dir)
-        with get_sessionmaker()() as session:
-            report = validate_decklist(
-                session, lines, commander, ruleset, companion=companion, bracket=bracket
-            )
-    except (DecklistError, RulesetError) as exc:
-        typer.echo(f"erro: {exc}", err=True)
-        raise typer.Exit(code=2) from exc
-    typer.echo(format_report(report, ruleset))
-    if not report.valid:
-        raise typer.Exit(code=1)
-
-
-def _names(names: list[str]) -> str:
-    return f"{len(names)} ({', '.join(names)})" if names else "0"
-
-
-def format_report(report: ValidationReport, ruleset: Ruleset) -> str:
-    found = report.bracket_report
-    minimum = report.minimum_bracket
-    combos = (
-        "não avaliados (rode `deckbuilder ingest`)"
-        if found.two_card_combos is None
-        else _names(found.two_card_combos)
-    )
-    lines = [
-        f"Ruleset {report.ruleset_version}, {report.deck.size} cartas.",
-        f"Bracket: cabe a partir do {minimum} ({ruleset.limits(minimum).name}).",
-        f"  Game Changers: {_names(found.game_changers)}",
-        f"  fast mana: {_names(found.fast_mana)}",
-        f"  turnos extras: {_names(found.extra_turns)}",
-        f"  destruição em massa de terrenos: {_names(found.mass_land_denial)}",
-        f"  combos de duas cartas: {combos}",
-    ]
-    if report.valid:
-        checked = f", bracket {report.bracket}" if report.bracket is not None else ""
-        lines.append(f"VÁLIDO{checked}.")
-    else:
-        count = len(report.violations)
-        lines.append(f"INVÁLIDO, {count} {'problema' if count == 1 else 'problemas'}:")
-        lines += [f"  {violation}" for violation in report.violations]
-    return "\n".join(lines)

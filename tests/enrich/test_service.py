@@ -4,15 +4,18 @@ from pathlib import Path
 import pytest
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session, sessionmaker
-from typer.testing import CliRunner
 
-from deckbuilder import cli
 from deckbuilder.db.base import table_of
 from deckbuilder.db.models import Card, CardFeature
 from deckbuilder.enrich.extractor import PROVIDES, ROLE, RULES, TAGS
 from deckbuilder.enrich.features import effective_features
 from deckbuilder.enrich.ontology import Strength
-from deckbuilder.enrich.service import run_extraction
+from deckbuilder.enrich.service import (
+    enrich_is_current,
+    ensure_enriched,
+    ontology_fingerprint,
+    run_extraction,
+)
 from deckbuilder.normalize.loader import load_all
 from tests.enrich.factories import ONTOLOGY
 from tests.normalize.factories import scryfall_card, write_jsonl_gz
@@ -123,12 +126,20 @@ def test_effective_features_join_sources_and_drop_weak(
     }
 
 
-def test_cli_enrich(
-    session_factory: sessionmaker[Session], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_enrich_reruns_only_when_cards_or_rules_change(
+    session_factory: sessionmaker[Session], tmp_path: Path
 ) -> None:
     load(session_factory, tmp_path)
-    monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
+    rules = tmp_path / "ontology"
+    rules.mkdir()
+    (rules / "themes.yaml").write_text("a: 1\n", encoding="utf-8")
 
-    result = CliRunner().invoke(cli.app, ["enrich"])
-    assert result.exit_code == 0, result.output
-    assert result.output.startswith("enrich: 2 cartas, ")
+    first = ensure_enriched(session_factory, ONTOLOGY, rules)
+    assert first is not None and first.cards == 2
+    assert ensure_enriched(session_factory, ONTOLOGY, rules) is None
+    assert ensure_enriched(session_factory, ONTOLOGY, rules, force=True) is not None
+
+    (rules / "themes.yaml").write_text("a: 2\n", encoding="utf-8")
+    assert ensure_enriched(session_factory, ONTOLOGY, rules) is not None
+    with session_factory() as session:
+        assert enrich_is_current(session, ontology_fingerprint(rules))

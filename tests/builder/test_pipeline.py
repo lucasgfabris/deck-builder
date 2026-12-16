@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from deckbuilder import cli
 from deckbuilder.builder.service import Options, build_deck
 from deckbuilder.config import Settings
+from deckbuilder.db.migrate import upgrade_schema
 from deckbuilder.enrich.service import run_extraction
 from deckbuilder.normalize.loader import load_all
 from deckbuilder.rules.decklist import parse_decklist
@@ -176,7 +177,7 @@ def test_build_is_valid_deterministic_and_respects_combos(
     assert report.valid, report.violations
 
 
-def test_cli_build_writes_both_files(
+def test_deck_out_writes_both_files(
     session_factory: sessionmaker[Session],
     loaded: list[dict[str, Any]],
     tmp_path: Path,
@@ -184,9 +185,9 @@ def test_cli_build_writes_both_files(
 ) -> None:
     monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
     monkeypatch.setattr(cli, "get_settings", settings)
-    args = ["build", "Comandante Ragna, goblins", "--out", str(tmp_path / "d")]
+    args = ["Comandante Ragna, goblins", "--out", str(tmp_path / "d")]
 
-    result = CliRunner().invoke(cli.app, args)
+    result = CliRunner().invoke(cli.deck_app, args)
     assert result.exit_code == 0, result.output
     text = (tmp_path / "d" / "deck.txt").read_bytes().decode("utf-8")
     assert text.startswith("1 Ragna, Goblin Queen\r\n\r\n")
@@ -224,3 +225,19 @@ def test_deck_prints_the_list_and_saves_only_when_asked(
 
     explained = CliRunner().invoke(cli.deck_app, ["Comandante Ragna, goblins", "--explicar"])
     assert "## O que foi entendido" in explained.stdout
+
+
+def test_deck_on_an_empty_database_points_to_ingest(
+    session_factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
+    monkeypatch.setattr(cli, "get_settings", settings)
+
+    result = CliRunner().invoke(cli.deck_app, ["goblins"])
+    assert result.exit_code == 1
+    assert "o banco está vazio" in result.stderr
+    assert "deckbuilder ingest" in result.stderr
+
+
+def test_schema_upgrade_is_a_no_op_when_current(session_factory: sessionmaker[Session]) -> None:
+    assert upgrade_schema(session_factory.kw["bind"]) is False

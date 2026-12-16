@@ -1,7 +1,9 @@
+import hashlib
 import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import ColumnElement, delete, func, insert, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -14,6 +16,7 @@ from deckbuilder.db.models import (
     CardKeyword,
     CardTag,
     CardType,
+    EnrichRun,
     Tag,
     TagEdge,
 )
@@ -118,7 +121,9 @@ def load_views(session: Session, oracle_ids: list[uuid.UUID] | None = None) -> l
     ]
 
 
-def run_extraction(session_factory: sessionmaker[Session], ontology: Ontology) -> ExtractSummary:
+def run_extraction(
+    session_factory: sessionmaker[Session], ontology: Ontology, fingerprint: str = ""
+) -> ExtractSummary:
     """Refaz `card_feature` de regras e tags para todo o pool. É rápido, e mudança na ontologia
     vale para todas as cartas, então não compensa filtrar por `content_hash` (R6) aqui."""
     started = time.monotonic()
@@ -141,4 +146,40 @@ def run_extraction(session_factory: sessionmaker[Session], ontology: Ontology) -
         session.execute(delete(CardFeature))
         for chunk in batched(rows):
             session.execute(insert(table_of(CardFeature)), chunk)
+        session.add(EnrichRun(fingerprint=fingerprint, cards=len(views), features=len(rows)))
     return ExtractSummary(len(views), len(rows), time.monotonic() - started)
+
+
+ENRICH_SOURCE = Path(__file__).resolve().parent
+
+
+def ontology_fingerprint(ontology_dir: Path, source_dir: Path = ENRICH_SOURCE) -> str:
+    """Hash da ontologia e do código do extrator: se mudar, as features precisam ser refeitas."""
+    digest = hashlib.sha256()
+    files = sorted(ontology_dir.glob("*.yaml")) + sorted(source_dir.glob("*.py"))
+    for path in files:
+        digest.update(path.name.encode())
+        # Sem diferença entre CRLF e LF: o Git no Windows pode trocar as quebras de linha.
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
+
+
+def enrich_is_current(session: Session, fingerprint: str) -> bool:
+    last = session.scalar(select(EnrichRun.fingerprint).order_by(EnrichRun.id.desc()).limit(1))
+    return last == fingerprint
+
+
+def ensure_enriched(
+    session_factory: sessionmaker[Session],
+    ontology: Ontology,
+    ontology_dir: Path,
+    force: bool = False,
+) -> ExtractSummary | None:
+    """Refaz as features se as cartas mudaram (`force`) ou se a ontologia ou o extrator mudaram
+    desde o último `enrich`. Devolve None quando não precisou."""
+    fingerprint = ontology_fingerprint(ontology_dir)
+    if not force:
+        with session_factory() as session:
+            if enrich_is_current(session, fingerprint):
+                return None
+    return run_extraction(session_factory, ontology, fingerprint)

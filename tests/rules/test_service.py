@@ -3,9 +3,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
-from typer.testing import CliRunner
 
-from deckbuilder import cli
 from deckbuilder.normalize.loader import load_all
 from deckbuilder.rules.decklist import parse_decklist
 from deckbuilder.rules.ruleset import load_ruleset
@@ -102,23 +100,3 @@ def test_commander_outside_the_list_unknown_cards_and_tags(
         (ViolationCode.UNKNOWN_CARD, "Made Up Card"),
         (ViolationCode.COLOR_IDENTITY, "Time Warp"),
     ]
-
-
-def test_cli_validate(
-    session_factory: sessionmaker[Session], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    load(session_factory, tmp_path)
-    monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
-    decklist = tmp_path / "deck.txt"
-    decklist.write_bytes(b"1 Worf, Defiant Commander\r\n\r\n1 Sol Ring\r\n98 Plains\r\n")
-    args = ["validate", str(decklist), "--commander", "Worf, Defiant Commander"]
-
-    result = CliRunner().invoke(cli.app, args)
-    assert result.exit_code == 0, result.output
-    assert "Bracket: cabe a partir do 1 (Exhibition)." in result.output
-    assert result.output.rstrip().endswith("VÁLIDO.")
-
-    decklist.write_bytes(b"1 Sol Ring\r\n1 Time Warp\r\n97 Plains\r\n")
-    result = CliRunner().invoke(cli.app, args)
-    assert result.exit_code == 1
-    assert "INVÁLIDO, 1 problema:\n  COLOR_IDENTITY Time Warp:" in result.output
