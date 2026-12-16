@@ -8,6 +8,8 @@ from deckbuilder.db.models import IngestionRun, RunStatus
 from deckbuilder.ingest.http import FetchError, RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 
+SNAPSHOTS_TO_KEEP = 3
+
 
 def last_success(session: Session, source: str, dataset: str) -> datetime | None:
     return session.scalar(
@@ -82,6 +84,7 @@ def download_if_newer(
     with session_factory() as session:
         previous = last_success(session, source, dataset)
     if previous is not None and updated_at <= previous:
+        prune_snapshots(session_factory, source, dataset)
         return DatasetResult(source, dataset, Outcome.UNCHANGED, updated_at=previous)
 
     run_id = start_run(session_factory, source, dataset, updated_at)
@@ -93,6 +96,33 @@ def download_if_newer(
             source, dataset, Outcome.FAILED, updated_at=updated_at, detail=str(exc)
         )
     finish_run(session_factory, run_id, sha256=sha256, path=dest, size_bytes=size)
+    prune_snapshots(session_factory, source, dataset)
     return DatasetResult(
         source, dataset, Outcome.DOWNLOADED, updated_at=updated_at, size_bytes=size
     )
+
+
+def prune_snapshots(
+    session_factory: sessionmaker[Session],
+    source: str,
+    dataset: str,
+    keep: int = SNAPSHOTS_TO_KEEP,
+) -> int:
+    """R3: mantém só os `keep` snapshots mais recentes no disco. O histórico em
+    `ingestion_run` fica, com `path` nulo nos apagados."""
+    with session_factory.begin() as session:
+        runs = session.scalars(
+            select(IngestionRun)
+            .where(
+                IngestionRun.source == source,
+                IngestionRun.dataset == dataset,
+                IngestionRun.status == RunStatus.SUCCESS,
+                IngestionRun.path.is_not(None),
+            )
+            .order_by(IngestionRun.updated_at.desc(), IngestionRun.id.desc())
+            .offset(keep)
+        ).all()
+        for run in runs:
+            Path(run.path or "").unlink(missing_ok=True)
+            run.path = None
+    return len(runs)

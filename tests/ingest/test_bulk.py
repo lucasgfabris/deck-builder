@@ -131,3 +131,32 @@ def test_missing_bulk_type_is_reported(
         [result] = ingest_bulk(ScryfallClient(client), session_factory, tmp_path, ("rulings",))
     assert result.outcome is Outcome.FAILED
     assert result.detail == "ausente em /bulk-data"
+
+
+@respx.mock
+def test_keeps_only_the_three_latest_snapshots(
+    session_factory: sessionmaker[Session], tmp_path: Path
+) -> None:
+    days = ["12", "13", "14", "15"]
+    respx.get(BULK_URL).mock(
+        side_effect=[
+            respx.MockResponse(json=bulk_payload(f"2026-12-{day}T22:01:57+00:00")) for day in days
+        ]
+    )
+    respx.get(FILE_URL).respond(content=b"conteudo")
+
+    with make_client() as client:
+        scryfall = ScryfallClient(client)
+        for _ in days:
+            ingest_bulk(scryfall, session_factory, tmp_path, ("oracle_cards",))
+
+    folder = tmp_path / "scryfall" / "oracle_cards"
+    assert sorted(path.name for path in folder.iterdir()) == [
+        "20261213T220157Z.jsonl.gz",
+        "20261214T220157Z.jsonl.gz",
+        "20261215T220157Z.jsonl.gz",
+    ]
+    history = runs(session_factory)
+    assert len(history) == 4
+    assert history[0].path is None
+    assert all(run.path for run in history[1:])
