@@ -1,0 +1,85 @@
+# Amostra rotulada à mão para ajustar a classificação de mecânicas (D26: ajuste aqui, medida na
+# holdout). Sorteio com semente 2026 entre as cartas do pool que citam uma mecânica fora da linha
+# de habilidades. `labels`: <Mecânica>:<has|team|equip|tribe:Tipo|payoff>; temporário e
+# "só cita a palavra" não entram (não contam para o construtor).
+cards:
+  - {name: "Decree of Justice", labels: []}
+  - {name: "Might of the Meek", labels: []}
+  - {name: "Tesak, Judith's Hellhound", labels: ["Haste:team"]}
+  - {name: "The Spear of Bashenga", labels: ["Vigilance:equip"]}
+  - {name: "Construct a Cosmic Cube", labels: []}
+  - {name: "Halcyon Glaze", labels: []}
+  - {name: "Voidpouncer", labels: ["Trample:has", "Haste:has"]}
+  - {name: "Saryth, the Viper's Fang", labels: ["Deathtouch:team", "Hexproof:team"]}
+  - {name: "Windborne Charge", labels: []}
+  - {name: "Veiled Ascension", labels: ["Flying:team"]}
+  - {name: "Swift Warkite", labels: ["Flying:has"]}
+  - {name: "Zerapa Minotaur", labels: ["First strike:has"]}
+  - {name: "Shuttlecraft Galileo", labels: ["Flying:has"]}
+  - {name: "Hopeful Vigil", labels: []}
+  - {name: "Accelerated Evolution", labels: []}
+  - {name: "Canoptek Scarab Swarm", labels: ["Flying:has"]}
+  - {name: "Curse of Clinging Webs", labels: []}
+  - {name: "Lace with Moonglove", labels: []}
+  - {name: "Coat with Venom", labels: []}
+  - {name: "Skyblinder Staff", labels: []}
+  - {name: "Ajani, Valiant Protector", labels: []}
+  - {name: "Swashbuckler's Whip", labels: ["Reach:equip"]}
+  - {name: "Mausoleum Guard", labels: []}
+  - {name: "Goblin War Party", labels: []}
+  - {name: "Response // Resurgence", labels: []}
+  - {name: "Infantry Shield", labels: ["Menace:equip"]}
+  - {name: "Octopus Form", labels: []}
+  - {name: "Origin of Spider-Man", labels: []}
+  - {name: "Primal Rage", labels: ["Trample:team"]}
+  - {name: "Themberchaud", labels: ["Trample:has"]}
+  - {name: "Butcher of the Horde", labels: ["Flying:has"]}
+  - {name: "Nezumi Bladeblesser", labels: ["Deathtouch:has", "Menace:has"]}
+  - {name: "Chaos Terminator Lord", labels: []}
+  - {name: "Voltaic Brawler", labels: []}
+  - {name: "Ulrich's Kindred", labels: ["Trample:has"]}
+  - {name: "Legion's Initiative", labels: []}
+  - {name: "Lake-town Toymaker", labels: []}
+  - {name: "Sokka, Tenacious Tactician", labels: ["Menace:has", "Menace:tribe:Ally"]}
+  - {name: "Dust Animus", labels: ["Flying:has", "Lifelink:has"]}
+  - {name: "Wispdrinker Vampire", labels: ["Flying:has"]}
+  - {name: "Manhole Cover", labels: []}
+  - {name: "Arbalest Engineers", labels: []}
+  - {name: "Pia, Determined Rebuilder", labels: []}
+  - {name: "Pawpatch Formation", labels: []}
+  - {name: "Soul of Migration", labels: ["Flying:has"]}
+  - {name: "Scalding Salamander", labels: []}
+  - {name: "Chariot of the Sun", labels: []}
+  - {name: "Return to the Earth", labels: []}
+  - {name: "Zenith Seeker", labels: ["Flying:has"]}
+  - {name: "Vito, Fanatic of Aclazotz", labels: ["Flying:has"]}
+  - {name: "Tears of Valakut", labels: []}
+  - {name: "Dawn's Truce", labels: []}
+  - {name: "Scurry of Gremlins", labels: []}
+  - {name: "The Dalek Emperor", labels: ["Haste:tribe:Dalek"]}
+  - {name: "Swiftfoot Boots", labels: ["Hexproof:equip", "Haste:equip"]}
+  - {name: "Restricted Office // Lecture Hall", labels: ["Hexproof:team"]}
+  - {name: "Tomik, Orzhov Lawmage", labels: ["Flying:has"]}
+  - {name: "Invisible Force Field", labels: []}
+  - {name: "Sarkhan, Dragon Ascendant", labels: []}
+  - {name: "Warg Tactics", labels: []}
+  - {name: "Storm Front", labels: []}
+  - {name: "The Wandering Rescuer", labels: ["Double strike:has", "Hexproof:team"]}
+  - {name: "Threaten", labels: []}
+  - {name: "Arcane Lighthouse", labels: []}
+  - {name: "Wingmate Roc", labels: ["Flying:has"]}
+  - {name: "Hammer of Purphoros", labels: ["Haste:team"]}
+  - {name: "Doomed Traveler", labels: []}
+  - {name: "Beacon Behemoth", labels: []}
+  - {name: "Titanium Man", labels: []}
+  - {name: "Selfless Safewright", labels: []}
+  - {name: "Splinter Twin", labels: []}
+  - {name: "Eagle's Rescue", labels: ["Flying:equip"]}
+  - {name: "Strength of Will", labels: []}
+  - {name: "Hazoret's Favor", labels: []}
+  - {name: "Desert Warfare", labels: []}
+  - {name: "Soaring Lightbringer", labels: ["Flying:has", "Flying:team"]}
+  - {name: "Spiteful Prankster", labels: ["First strike:has"]}
+  - {name: "Valor of the Worthy", labels: []}
+  - {name: "Indelicate Healer", labels: []}
+  - {name: "Vrestin, Menoptra Leader", labels: ["Flying:has"]}

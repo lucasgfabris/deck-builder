@@ -60,8 +60,23 @@ def test_idea_by_description_and_without_known_terms() -> None:
     assert [item.theme for item in spec.themes] == ["graveyard"]
     spec = parse_idea("quero algo bem esquisito", ONTOLOGY, TRIBES, BOOK)
     assert spec.themes == []
-    assert spec.notes[0].startswith("Nenhum tema reconhecido")
+    assert spec.notes == [
+        "Não reconhecido na ideia (ignorado): esquisito.",
+        "Nenhum tema reconhecido na ideia; o deck se monta em volta do comandante.",
+    ]
 
 
 def test_fold_removes_accents() -> None:
     assert fold("Proteção ÉPICA") == "protecao epica"
+
+
+def test_mechanics_and_generic_tribal() -> None:
+    spec = parse_idea("deck de elfos com voadores e trample", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["tribal:Elf", "keyword:Flying", "keyword:Trample"]
+    spec = parse_idea("deck tribal com foco em aristocrats", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["tribal:*", "aristocrats"]
+    spec = parse_idea("tribal de zumbis", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["tribal:Zombie"]
+    spec = parse_idea("criaturas pequenas com tokens", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["small_creatures", "tokens"]
+    assert not spec.notes

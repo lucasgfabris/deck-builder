@@ -80,3 +80,44 @@ def test_bracket_limits_game_changers_and_two_card_combos() -> None:
     assert {f"Changer {i}" for i in range(5)} | {"Combo A", "Combo B"} <= {
         card.name for card in high.cards
     }
+
+
+def test_theme_targets_prefer_sources_that_reach_the_tribe() -> None:
+    from deckbuilder.builder.requests import build_requests
+
+    requests = build_requests(
+        ["tribal:Goblin", "keyword:Trample"],
+        {"tribal": 10, "keyword": 4, "keyword_sources": 2, "theme": 5},
+    )
+    extra = [
+        candidate(
+            "Anthem A",
+            types=["Enchantment"],
+            provides=["keyword:Trample", "grant:Trample:team"],
+            popularity=0.1,
+        ),
+        candidate(
+            "Anthem B",
+            types=["Enchantment"],
+            provides=["keyword:Trample", "grant:Trample:team"],
+            popularity=0.1,
+        ),
+        candidate(
+            "Trampling Goblin",
+            provides=["tribal:Goblin", "has:Trample", "keyword:Trample"],
+            popularity=0.1,
+        ),
+        candidate(
+            "Trampling Elf",
+            provides=["tribal:Elf", "has:Trample", "keyword:Trample"],
+            popularity=1.0,
+        ),
+    ]
+    cards = [*pool(), *extra]
+    chosen = selector(
+        themes={"tribal:Goblin": 1.0, "keyword:Trample": 1.0}, requests=requests
+    ).select(cards, 25)
+    names = {card.name for card in chosen.cards}
+    assert {"Anthem A", "Anthem B", "Trampling Goblin"} <= names
+    assert "Trampling Elf" not in names  # tem trample, mas não é goblin
+    assert chosen.served["keyword:Trample#fontes"] == 2

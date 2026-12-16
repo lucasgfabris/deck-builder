@@ -1,0 +1,43 @@
+# Holdout: rotulada junto com a amostra, antes de qualquer ajuste ser medido nela (D26).
+# Mesmo sorteio (semente 2026), as 40 cartas depois das 80 da amostra.
+cards:
+  - {name: "Rile", labels: []}
+  - {name: "Majestic Myriarch", labels: []}
+  - {name: "Vengeant Earth", labels: []}
+  - {name: "Terra Eternal", labels: []}
+  - {name: "Storm Elemental", labels: ["Flying:has"]}
+  - {name: "Riku of Many Paths", labels: []}
+  - {name: "Shadewing Laureate", labels: ["Flying:has", "Flying:payoff"]}
+  - {name: "Gimli's Axe", labels: ["Menace:equip"]}
+  - {name: "Lictor", labels: []}
+  - {name: "Kamahl, Heart of Krosa", labels: []}
+  - {name: "Ainok Strike Leader", labels: []}
+  - {name: "Assault Suit", labels: ["Haste:equip"]}
+  - {name: "Elvish Skysweeper", labels: []}
+  - {name: "Somberwald Beastmaster", labels: ["Deathtouch:team"]}
+  - {name: "Tin-Wing Chimera", labels: ["Flying:has"]}
+  - {name: "Swampsnare Trap", labels: []}
+  - {name: "Pack's Betrayal", labels: []}
+  - {name: "Giant Trap Door Spider", labels: []}
+  - {name: "Iron Man, Futurist Paragon", labels: ["Flying:has"]}
+  - {name: "Sun-Crested Pterodon", labels: ["Flying:has", "Vigilance:has"]}
+  - {name: "Spider-Slayer, Hatred Honed", labels: []}
+  - {name: "The Seriema", labels: ["Flying:has", "Indestructible:team"]}
+  - {name: "Taranika, Akroan Veteran", labels: ["Vigilance:has"]}
+  - {name: "Shake the Foundations", labels: []}
+  - {name: "Voracious Vampire", labels: ["Menace:has"]}
+  - {name: "Assemble the Legion", labels: []}
+  - {name: "Leafdrake Roost", labels: []}
+  - {name: "Megatog", labels: []}
+  - {name: "Solid Footing", labels: []}
+  - {name: "Cobbled Wings", labels: ["Flying:equip"]}
+  - {name: "Shimmering Wings", labels: ["Flying:equip"]}
+  - {name: "Thopter Mechanic", labels: []}
+  - {name: "Invocation of Saint Traft", labels: []}
+  - {name: "Slayer's Plate", labels: []}
+  - {name: "Flying Carpet", labels: []}
+  - {name: "Scuttling Sentinel", labels: ["Vigilance:has"]}
+  - {name: "Bolg's Company", labels: ["Haste:has"]}
+  - {name: "Jump", labels: []}
+  - {name: "Pistus Strike", labels: []}
+  - {name: "Cloud, Planet's Champion", labels: ["Double strike:has", "Indestructible:has"]}

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from deckbuilder.builder.spec import DeckSpec, ThemeWeight
 from deckbuilder.db.models import Card, CardFace
-from deckbuilder.enrich.ontology import Ontology
+from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, Ontology
 from deckbuilder.enrich.service import pool_filter
 from deckbuilder.normalize.colors import COLOR_BITS, to_mask
 
@@ -184,10 +184,121 @@ def vocabulary_terms(ontology: Ontology, tribes: Sequence[str]) -> dict[str, str
         plural = ontology.tribal.plurals.get(tribe, f"{tribe}s")
         for term in (tribe, plural, *ontology.tribal.aliases.get(tribe, ())):
             terms[fold(term)] = f"tribal:{tribe}"
+    for name, aliases in ontology.keywords.items():
+        for term in (name, *aliases):
+            terms[fold(term)] = f"{KEYWORD}{name}"
+    for term in ("tribal", "tribo", "tribais"):
+        terms[term] = ANY_TRIBE
     for name, theme in ontology.themes.items():
         for term in (name.replace("_", " "), theme.label, *theme.aliases):
             terms[fold(term)] = name
     return terms
+
+
+# Palavras que não pedem nada: ficam fora do aviso de "não reconhecido".
+_FILLER = frozenset(
+    [
+        "deck",
+        "decks",
+        "com",
+        "sem",
+        "para",
+        "pra",
+        "por",
+        "uma",
+        "umas",
+        "uns",
+        "foco",
+        "focado",
+        "focada",
+        "focando",
+        "estrategia",
+        "estrategias",
+        "quero",
+        "queria",
+        "gostaria",
+        "tipo",
+        "muito",
+        "muitos",
+        "muitas",
+        "mais",
+        "menos",
+        "algo",
+        "coisa",
+        "coisas",
+        "cheio",
+        "cheia",
+        "monte",
+        "montar",
+        "comandante",
+        "commander",
+        "cartas",
+        "carta",
+        "cores",
+        "mono",
+        "with",
+        "focus",
+        "strategy",
+        "lots",
+        "some",
+        "around",
+        "build",
+        "built",
+        "tema",
+        "temas",
+        "mecanica",
+        "mecanicas",
+        "forte",
+        "fortes",
+        "jogar",
+        "jogo",
+        "mesa",
+        "oponentes",
+        "oponente",
+        "criaturas",
+        "criatura",
+        "creatures",
+        "creature",
+        "bracket",
+        "nivel",
+        "contra",
+        "sobre",
+        "junto",
+        "todo",
+        "toda",
+        "todos",
+        "todas",
+        "alguns",
+        "algumas",
+        "fazer",
+        "ganha",
+        "ganhar",
+        "ganhando",
+        "vencer",
+        "usando",
+        "baseado",
+        "base",
+        "estilo",
+        "bastante",
+        "varios",
+        "varias",
+        "geral",
+        "principal",
+        "principalmente",
+        "tambem",
+        "bem",
+    ]
+)
+
+
+def unrecognized(text: str, terms: dict[str, str]) -> list[str]:
+    """Palavras de 4 letras ou mais que não casaram com nada nem são de ligação."""
+    rest = text
+    for term in sorted({*terms, *GUILDS, *COLOR_WORDS}, key=len, reverse=True):
+        rest = re.sub(rf"(?<![\w+]){re.escape(term)}(?!\w)", " ", rest)
+    rest = _BRACKET.sub(" ", rest)
+    words = re.findall(r"[a-z]{4,}", rest)
+    return list(dict.fromkeys(word for word in words if word not in _FILLER))
 
 
 def match_terms(text: str, terms: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -236,6 +347,11 @@ def parse_idea(
     spec.roles = [key.removeprefix("role:") for key in wanted if key.startswith("role:")]
     if unwanted:
         spec.notes.append(f"Pedido para evitar: {', '.join(unwanted)}.")
+    # "tribal de elfos": a tribo citada já resolve o "tribal".
+    if any(t.theme.startswith("tribal:") and t.theme != ANY_TRIBE for t in spec.themes):
+        spec.themes = [t for t in spec.themes if t.theme != ANY_TRIBE]
+    if leftover := unrecognized(rest, terms):
+        spec.notes.append(f"Não reconhecido na ideia (ignorado): {', '.join(leftover)}.")
 
     if not spec.themes:
         spec.notes.append(

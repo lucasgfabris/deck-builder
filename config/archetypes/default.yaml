@@ -1,5 +1,9 @@
 # Cotas (R22) e pesos de pontuação (R23). Os outros arquivos mudam só o que for diferente.
 quotas: {ramp: 10, draw: 10, removal: 8, board_wipe: 3, protection: 3, win_condition: 3}
+# Mínimo de cartas no deck para cada tema pedido na ideia. Mecânica pedida com tribo conta só o
+# que chega à tribo (dá ao time, à tribo, equipamento ou aura, ou membro que já tem), e dessas
+# pelo menos `keyword_sources` precisam dar a mecânica a outras criaturas.
+targets: {tribal: 25, keyword: 8, keyword_sources: 3, theme: 15}
 weights:
   theme: 3.0       # a carta fornece ou consome um tema pedido
   commander: 2.0   # sinergia com o comandante

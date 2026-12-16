@@ -30,6 +30,7 @@ class Archetype(BaseModel):
     name: str = DEFAULT
     themes: dict[str, float] = Field(default_factory=dict)
     quotas: dict[str, int] = Field(default_factory=dict)
+    targets: dict[str, int] = Field(default_factory=dict)  # cartas por tema pedido (tribal...)
     weights: Weights | None = None
     lands: int = DEFAULT_LANDS
 
@@ -49,10 +50,13 @@ def choose_archetype(archetypes: dict[str, Archetype], themes: Sequence[str]) ->
     base = archetypes[DEFAULT]
     for theme in themes:
         key = "tribal" if theme.startswith("tribal:") else theme
+        if theme.startswith("keyword:"):
+            continue
         if found := archetypes.get(key):
             return found.model_copy(
                 update={
                     "quotas": {**base.quotas, **found.quotas},
+                    "targets": {**base.targets, **found.targets},
                     "weights": found.weights or base.weights,
                 }
             )

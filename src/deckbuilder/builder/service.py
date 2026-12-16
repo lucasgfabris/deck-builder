@@ -42,7 +42,12 @@ def make_spec(
     if options.commanders:
         spec.commanders = list(options.commanders)
     if options.themes:
-        known = set(ontology.themes) | {f"tribal:{tribe}" for tribe in tribes}
+        known = (
+            set(ontology.themes)
+            | {f"tribal:{tribe}" for tribe in tribes}
+            | {f"keyword:{name}" for name in ontology.keywords}
+            | {"tribal:*"}
+        )
         unknown = [theme for theme in options.themes if theme not in known]
         if unknown:
             raise ValueError(f"tema desconhecido: {', '.join(unknown)}")

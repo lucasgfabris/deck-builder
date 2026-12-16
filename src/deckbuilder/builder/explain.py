@@ -5,7 +5,8 @@ from collections.abc import Sequence
 
 from deckbuilder.builder.candidates import Candidate
 from deckbuilder.builder.pipeline import BuildResult
-from deckbuilder.enrich.ontology import Ontology
+from deckbuilder.builder.requests import SOURCES
+from deckbuilder.enrich.ontology import KEYWORD, Ontology
 from deckbuilder.export.grouping import DeckEntry, grouped
 from deckbuilder.normalize.colors import from_mask
 from deckbuilder.synergy.graph import shared_themes
@@ -52,10 +53,7 @@ class Explainer:
         return [*self.result.commanders, *self.result.spells, *self.result.lands]
 
     def theme_label(self, theme: str) -> str:
-        if theme.startswith("tribal:"):
-            return f"tribal de {theme.removeprefix('tribal:')}"
-        found = self.ontology.themes.get(theme)
-        return found.label.lower() if found else theme
+        return self.ontology.theme_label(theme)
 
     def role_label(self, role: str) -> str:
         found = self.ontology.roles.get(role)
@@ -77,6 +75,17 @@ class Explainer:
             ),
             key=lambda theme: (-result.themes[theme], theme),
         )
+        scoped = {
+            item.theme: item
+            for item in result.coverage
+            if item.theme.startswith(KEYWORD) and SOURCES not in item.theme
+        }
+        for theme in [t for t in themes if t in scoped]:
+            themes.remove(theme)
+        for theme, item in scoped.items():
+            group = next((g for g, names in item.groups.items() if card.name in names), None)
+            if group:
+                parts.append(f"{self.theme_label(theme)}: {group}")
         if themes:
             parts.append("tema " + ", ".join(self.theme_label(t) for t in themes[:MAX_REASONS]))
         for commander in result.commanders:
@@ -141,6 +150,26 @@ class Explainer:
         if result.alternatives:
             lines += ["", "Outros comandantes que serviriam:", ""]
             lines += [f"- {card.name}" for card in result.alternatives]
+        if result.coverage:
+            lines += [
+                "",
+                "## Pedido e o que entrou",
+                "",
+                "| Tema pedido | No deck | Meta |",
+                "|---|---|---|",
+            ]
+            for cov in result.coverage:
+                mark = "" if cov.met else " ⚠"
+                label = self.theme_label(cov.theme)
+                lines.append(f"| {label} | {cov.count}{mark} | {cov.target} |")
+            for cov in result.coverage:
+                if not cov.theme.startswith(KEYWORD) or SOURCES in cov.theme:
+                    continue
+                lines += ["", f"{self.theme_label(cov.theme).capitalize()}:", ""]
+                lines += [
+                    f"- {group} ({len(names)}): {', '.join(names)}"
+                    for group, names in cov.groups.items()
+                ] or ["- nenhuma carta"]
         if result.warnings:
             lines += ["", "## Avisos", ""] + [f"- {warning}" for warning in result.warnings]
 

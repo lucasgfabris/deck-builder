@@ -12,10 +12,11 @@ from deckbuilder.builder.archetype import Archetype, choose_archetype
 from deckbuilder.builder.candidates import Candidate, load_candidates
 from deckbuilder.builder.commander import ALTERNATIVES, choose_commander
 from deckbuilder.builder.manabase import Manabase, build_manabase, land_count
+from deckbuilder.builder.requests import CATEGORIES, Request, build_requests, category
 from deckbuilder.builder.selector import Context, Selection, Selector
-from deckbuilder.builder.spec import DeckSpec
+from deckbuilder.builder.spec import DeckSpec, ThemeWeight
 from deckbuilder.db.models import IngestionRun, RunStatus
-from deckbuilder.enrich.ontology import Ontology
+from deckbuilder.enrich.ontology import ANY_TRIBE, TRIBAL, Ontology
 from deckbuilder.rules import brackets
 from deckbuilder.rules.cards import CardInfo, load_cards, resolve_names
 from deckbuilder.rules.ruleset import Ruleset
@@ -39,6 +40,21 @@ class BuildError(Exception):
 
 
 @dataclass(frozen=True)
+class Coverage:
+    """Quanto do deck serve a um tema pedido, comparado à meta."""
+
+    theme: str
+    target: int
+    count: int
+    available: int  # cartas do pool, nas cores do deck, que serviriam
+    groups: dict[str, list[str]] = field(default_factory=dict)  # categoria → cartas
+
+    @property
+    def met(self) -> bool:
+        return self.count >= self.target
+
+
+@dataclass(frozen=True)
 class BuildResult:
     spec: DeckSpec
     archetype: str
@@ -59,6 +75,7 @@ class BuildResult:
     ruleset_version: str
     data_versions: dict[str, datetime | None]
     warnings: list[str] = field(default_factory=list)
+    coverage: list[Coverage] = field(default_factory=list)
 
     @property
     def size(self) -> int:
@@ -97,6 +114,42 @@ def _themes(
     return themes
 
 
+def _resolve_tribe(
+    spec: DeckSpec, commanders: Sequence[Candidate], pool: Sequence[Candidate]
+) -> DeckSpec:
+    """ "Tribal" sem tribo: a tribo que o comandante pede (ou é), a com mais cartas no pool."""
+    asked = {t for c in commanders for t in c.themes.consumes if t.startswith(TRIBAL)}
+    owned = {t for c in commanders for t in c.themes.provides if t.startswith(TRIBAL)}
+    options = asked or owned
+    themes = [item for item in spec.themes if item.theme != ANY_TRIBE]
+    notes = list(spec.notes)
+    if options:
+        members = {t: sum(t in card.themes.provides for card in pool) for t in options}
+        tribe = max(sorted(options), key=lambda t: members[t])
+        position = next(i for i, item in enumerate(spec.themes) if item.theme == ANY_TRIBE)
+        themes.insert(position, ThemeWeight(theme=tribe))
+        notes.append(f"Tribal sem tribo: usada a do comandante ({tribe.removeprefix(TRIBAL)}).")
+    else:
+        notes.append("Tribal sem tribo e o comandante não tem tribo: pedido ignorado.")
+    return spec.model_copy(update={"themes": themes, "notes": notes})
+
+
+def _coverage(request: Request, cards: Sequence[Candidate], pool: Sequence[Candidate]) -> Coverage:
+    groups: dict[str, list[str]] = {}
+    for card in cards:
+        if found := category(card, request):
+            groups.setdefault(found, []).append(card.name)
+    ordered = {key: groups[key] for key in (*CATEGORIES, *sorted(groups)) if key in groups}
+    available = sum(1 for card in pool if not card.is_land and category(card, request))
+    return Coverage(
+        request.theme,
+        request.target,
+        sum(len(names) for names in ordered.values()),
+        available,
+        ordered,
+    )
+
+
 class Builder:
     def __init__(
         self,
@@ -120,7 +173,7 @@ class Builder:
         return [found[name] for name in names]
 
     def _commanders(
-        self, spec: DeckSpec, themes: dict[str, float]
+        self, spec: DeckSpec, themes: dict[str, float], requests: Sequence[Request]
     ) -> tuple[list[Candidate], list[Candidate]]:
         if spec.commanders:
             ids = self._resolve(spec.commanders, "comandante")
@@ -132,7 +185,7 @@ class Builder:
                 raise BuildError("comandante fora do pool (banido ou sem versão em papel)")
             return chosen, []
         pool = load_candidates(self.session, spec.colors)
-        choice = choose_commander(pool, themes, spec.colors)
+        choice = choose_commander(pool, themes, spec.colors, requests)
         if choice is None:
             raise BuildError("nenhum comandante possível com essas cores")
         return [choice.chosen], [card for card, _ in choice.alternatives[:ALTERNATIVES]]
@@ -141,15 +194,15 @@ class Builder:
         self.ruleset.limits(spec.bracket)
         requested = [item.theme for item in spec.themes]
         archetype = choose_archetype(self.archetypes, requested)
+        requests = build_requests(requested, archetype.targets)
         self.progress("escolhendo o comandante")
-        commanders, alternatives = self._commanders(spec, _themes(spec, archetype, []))
+        commanders, alternatives = self._commanders(spec, _themes(spec, archetype, []), requests)
         identity = 0
         for commander in commanders:
             identity |= commander.card.color_identity_mask
         warnings: list[str] = []
         if spec.colors is not None and spec.commanders and spec.colors != identity:
             warnings.append("As cores pedidas não batem com o comandante; valem as do comandante.")
-        themes = _themes(spec, archetype, commanders)
 
         self.progress("carregando as cartas")
         excluded = set(self._resolve(spec.exclude, "carta para excluir")) if spec.exclude else set()
@@ -159,6 +212,10 @@ class Builder:
             for card in load_candidates(self.session, identity)
             if card.oracle_id not in excluded | commander_ids
         ]
+        if ANY_TRIBE in requested:
+            spec = _resolve_tribe(spec, commanders, pool)
+            requests = build_requests([item.theme for item in spec.themes], archetype.targets)
+        themes = _themes(spec, archetype, commanders)
         by_id = {card.oracle_id: card for card in pool}
         include: list[Candidate] = []
         for name, oracle_id in zip(
@@ -189,6 +246,7 @@ class Builder:
             combos=[
                 c for c in two_card_combos(self.session) if c.cards <= set(by_id) | commander_ids
             ],
+            requests=requests,
         )
 
         self.progress("escolhendo as cartas")
@@ -207,6 +265,18 @@ class Builder:
             raise BuildError(f"deck inválido depois de {MAX_ATTEMPTS} tentativas")
 
         selection, manabase, report, _ = result
+        coverage = [_coverage(r, [*commanders, *selection.cards], pool) for r in requests]
+        for item in coverage:
+            if not item.met:
+                label = self.ontology.theme_label(item.theme)
+                hint = (
+                    f"; nas cores do deck só {item.available} cartas servem"
+                    if item.available < item.target
+                    else ""
+                )
+                warnings.append(
+                    f"Meta não fechada: {label} com {item.count} de {item.target} cartas{hint}."
+                )
         basics = self._basics(manabase.basics)
         every = [c.oracle_id for c in (*commanders, *selection.cards, *manabase.nonbasic)]
         found = combos_with(self.session, every) or []
@@ -230,6 +300,7 @@ class Builder:
             ruleset_version=self.ruleset.version,
             data_versions=data_versions(self.session),
             warnings=warnings + selection.warnings,
+            coverage=coverage,
         )
 
     def _basics(self, counts: dict[str, int]) -> dict[str, Candidate]:

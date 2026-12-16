@@ -123,6 +123,26 @@ tribal:
     Ninja: Ninjas
     Bat: Bats
 
+# keyword:<Nome> para estas mecânicas, com os nomes em português. A classificação
+# (enrich/extractor.py, _keywords) separa quem dá a mecânica ao time ou a uma tribo (forte),
+# equipamento ou aura que dá (médio), quem tem a mecânica (médio), quem dá só por um turno ou
+# a um alvo (fraco, não conta) e quem ganha com ela ("creatures you control with flying").
+# Texto que tira a mecânica ou só a cita ("lose flying", "except by creatures with flying") não conta.
+keywords:
+  Flying: ["voar", "voador", "voadores", "voadora", "voadoras", "voando", "voo"]
+  Trample: ["atropelar", "atropelamento", "atropela"]
+  Lifelink: ["vinculo com a vida", "vinculo vital"]
+  Deathtouch: ["toque mortifero", "toque da morte"]
+  Haste: ["impeto", "pressa"]
+  Menace: ["ameacar", "ameaca"]
+  Vigilance: ["vigilancia"]
+  First strike: ["iniciativa", "golpe primeiro"]
+  Double strike: ["golpe duplo", "ataque duplo"]
+  Reach: ["alcance"]
+  Hexproof: ["resistencia a magia", "hexproof"]
+  Indestructible: ["indestrutivel", "indestrutiveis"]
+  Ward: ["protecao ward", "ward"]
+
 themes:
   tokens:
     aliases: ["fichas", "ficha", "tokens", "token"]
@@ -490,3 +510,14 @@ themes:
     consumes:
       - text: '\bproliferate\b'
       - text: 'poison counters?'
+
+  small_creatures:
+    aliases: ["criaturas pequenas", "criatura pequena", "criaturinhas", "small creatures", "poder baixo", "power 2 or less"]
+    label: Criaturas pequenas
+    description: Criaturas de poder 2 ou menos e quem ganha com elas.
+    provides:
+      - type: Creature
+        max_power: 2
+    consumes:
+      - text: '\bpower (?:2|two|1|one) or less\b'
+      - text: '\bpower or toughness (?:2|1) or less\b'

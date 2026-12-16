@@ -72,13 +72,16 @@ def load_views(session: Session, oracle_ids: list[uuid.UUID] | None = None) -> l
     types: dict[uuid.UUID, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     keywords: dict[uuid.UUID, set[str]] = defaultdict(set)
     tags: dict[uuid.UUID, dict[uuid.UUID, Strength]] = defaultdict(dict)
+    power: dict[uuid.UUID, str | None] = {}
     for chunk in batched(ids, 5000):
-        for oracle_id, name in session.execute(
-            select(CardFace.oracle_id, CardFace.name)
+        for oracle_id, name, face_index, face_power in session.execute(
+            select(CardFace.oracle_id, CardFace.name, CardFace.face_index, CardFace.power)
             .where(CardFace.oracle_id.in_(chunk))
             .order_by(CardFace.oracle_id, CardFace.face_index)
         ):
             faces[oracle_id].append(name)
+            if face_index == 0:
+                power[oracle_id] = face_power
         for oracle_id, kind, value in session.execute(
             select(CardType.oracle_id, CardType.kind, CardType.value).where(
                 CardType.oracle_id.in_(chunk), CardType.face_index == 0
@@ -108,6 +111,7 @@ def load_views(session: Session, oracle_ids: list[uuid.UUID] | None = None) -> l
             subtypes=frozenset(types[row.oracle_id]["sub"]),
             keywords=frozenset(keywords[row.oracle_id]),
             tags=tags[row.oracle_id],
+            power=power.get(row.oracle_id),
         )
         for row in cards
     ]

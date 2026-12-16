@@ -1,7 +1,8 @@
 """Etapa 8: monta os decks de `eval/prompts_golden.yaml` e mede cada um.
 
 Mede validade (validador próprio e, com --scrollrack, o Scrollrack), cotas de função, densidade
-de sinergia (pares fornece/consome por carta), curva, bracket, o que a ideia pedia e tempo.
+de sinergia (pares fornece/consome por carta), curva, bracket, o que a ideia pedia (com
+`coverage: true`, também as metas de cartas de cada tema pedido) e tempo.
 Grava o relatório em `eval/reports/<data>.md` e os decks em `eval/decks/<id>/`.
 
 Uso: uv run python eval/run.py [--scrollrack] [--only <id>]
@@ -67,6 +68,12 @@ def check_expected(result: BuildResult, expect: dict[str, Any]) -> list[str]:
     misses += [f"tema {theme}" for theme in expect.get("themes", []) if theme not in wanted]
     if "bracket" in expect and result.spec.bracket != expect["bracket"]:
         misses.append(f"bracket {expect['bracket']}")
+    if expect.get("coverage"):
+        misses += [
+            f"meta {item.theme} {item.count}/{item.target}"
+            for item in result.coverage
+            if not item.met
+        ]
     return misses
 
 

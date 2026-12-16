@@ -14,6 +14,10 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+TRIBAL = "tribal:"
+ANY_TRIBE = "tribal:*"  # "tribal" sem tribo: vale a do comandante
+KEYWORD = "keyword:"
+
 
 class OntologyError(ValueError):
     pass
@@ -41,14 +45,16 @@ class Pattern(_Model):
     type: str | None = None
     not_type: str | None = None
     subtype: str | None = None
+    max_power: int | None = None  # criatura com poder numérico até este valor
     tag: str | None = None
     exclude_tags: tuple[str, ...] = ()
     strength: Literal["weak", "median", "strong", "very_strong"] = "median"
 
     @model_validator(mode="after")
     def _has_condition(self) -> "Pattern":
-        if not any((self.text, self.keyword, self.type, self.subtype, self.tag)):
-            raise ValueError("padrão sem condição (text, keyword, type, subtype ou tag)")
+        conditions = (self.text, self.keyword, self.type, self.subtype, self.tag)
+        if not any(conditions) and self.max_power is None:
+            raise ValueError("padrão sem condição (text, keyword, type, subtype, max_power ou tag)")
         return self
 
     @cached_property
@@ -91,6 +97,7 @@ class RolesFile(_Model):
 class ThemesFile(_Model):
     oracle_tags: dict[str, uuid.UUID] = Field(default_factory=dict)
     tribal: TribalRule = TribalRule()
+    keywords: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     themes: dict[str, Theme]
 
 
@@ -99,9 +106,26 @@ class Ontology(_Model):
     themes: dict[str, Theme]
     tribal: TribalRule
     oracle_tags: dict[str, uuid.UUID]
+    keywords: dict[str, tuple[str, ...]] = Field(default_factory=dict)
 
     def tag_id(self, slug: str) -> uuid.UUID:
         return self.oracle_tags[slug]
+
+    def theme_label(self, theme: str) -> str:
+        """Nome do tema para mostrar: `tribal de Elf`, `trample (atropelar)`, `Tokens`."""
+        if theme == ANY_TRIBE:
+            return "tribal (tribo do comandante)"
+        if theme.startswith(TRIBAL):
+            return f"tribal de {theme.removeprefix(TRIBAL)}"
+        if theme.endswith("#fontes"):
+            base = self.theme_label(theme.removesuffix("#fontes"))
+            return f"{base}: fontes que dão a outras criaturas"
+        if theme.startswith(KEYWORD):
+            name = theme.removeprefix(KEYWORD)
+            aliases = self.keywords.get(name, ())
+            return f"{name.lower()} ({aliases[0]})" if aliases else name.lower()
+        found = self.themes.get(theme)
+        return found.label.lower() if found else theme
 
     @property
     def vocabulary(self) -> list[str]:
@@ -130,4 +154,10 @@ def load_ontology(directory: Path) -> Ontology:
     for role in roles.roles.values():
         for pattern in role.patterns:
             _ = pattern.text_re, pattern.not_text_re
-    return Ontology(roles=roles.roles, themes=themes.themes, tribal=themes.tribal, oracle_tags=tags)
+    return Ontology(
+        roles=roles.roles,
+        themes=themes.themes,
+        tribal=themes.tribal,
+        oracle_tags=tags,
+        keywords=themes.keywords,
+    )

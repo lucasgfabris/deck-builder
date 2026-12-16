@@ -13,7 +13,7 @@ from deckbuilder.builder.service import Options, build_deck, write_deck
 from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.desktop import deck_folder, desktop_dir
-from deckbuilder.enrich.ontology import Ontology, OntologyError, load_ontology
+from deckbuilder.enrich.ontology import OntologyError, load_ontology
 from deckbuilder.enrich.service import run_extraction
 from deckbuilder.export import ligamagic
 from deckbuilder.ingest.http import RateLimitedClient
@@ -144,7 +144,7 @@ def build(
         list[str] | None, typer.Option(help="Comandante; repita para um par.")
     ] = None,
     theme: Annotated[
-        list[str] | None, typer.Option(help="Tema da ontologia (ex.: tokens, tribal:Elf).")
+        list[str] | None, typer.Option(help="Tema (ex.: tokens, tribal:Elf, keyword:Trample).")
     ] = None,
     colors: Annotated[str | None, typer.Option(help="Cores: WUB, mardu, C (incolor)...")] = None,
     bracket: Annotated[int | None, typer.Option(help="Bracket de 1 a 5 (padrão 3).")] = None,
@@ -194,7 +194,13 @@ def build(
     else:
         typer.echo(ligamagic.render(entries(result)).replace("\r\n", "\n"), nl=False)
     names = " e ".join(card.name for card in result.commanders)
-    themes = ", ".join(_theme_label(ontology, t.theme) for t in result.spec.themes) or "nenhum"
+    themes = (
+        ", ".join(
+            f"{ontology.theme_label(item.theme)} {item.count}/{item.target}"
+            for item in result.coverage
+        )
+        or "nenhum"
+    )
     typer.echo(
         f"\n{names}: {result.size} cartas, bracket {result.spec.bracket} "
         f"(cabe a partir do {result.minimum_bracket}). Temas: {themes}.",
@@ -209,13 +215,6 @@ def build(
     if out is not None:
         text, markdown = write_deck(result, ontology, out)
         typer.echo(f"Gravado em {text} e {markdown}.", err=True)
-
-
-def _theme_label(ontology: Ontology, theme: str) -> str:
-    if theme.startswith("tribal:"):
-        return f"tribal de {theme.removeprefix('tribal:')}"
-    found = ontology.themes.get(theme)
-    return found.label.lower() if found else theme
 
 
 def _interactive() -> bool:
