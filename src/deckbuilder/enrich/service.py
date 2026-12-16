@@ -150,6 +150,12 @@ def run_extraction(
     return ExtractSummary(len(views), len(rows), time.monotonic() - started)
 
 
+def untranslated_tribes(session: Session, ontology: Ontology) -> list[str]:
+    """Tribos do pool sem nome em português na ontologia (só valem pelo nome em inglês)."""
+    tribes = set(load_tribes(session, ontology).names.values())
+    return sorted(tribes - set(ontology.tribal.aliases))
+
+
 ENRICH_SOURCE = Path(__file__).resolve().parent
 
 

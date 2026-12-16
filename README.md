@@ -68,7 +68,7 @@ da ideia e por que cada carta entrou.
 |---|---|
 | Comandante | "Comandante Worf", "Krenko goblins". Sem comandante, ele escolhe o que melhor atende ao pedido. |
 | Cores | "Mardu", "Izzet", "preto e verde", "incolor" |
-| Tribos | "elfos", "vampiros", "tribal de dragões". "Tribal" sozinho usa a tribo do comandante. |
+| Tribos | "elfos", "ursos", "tartarugas", "tribal de dragões": as 138 tribos do Commander, pelo nome oficial em português ou em inglês. "Tribal" sozinho usa a tribo do comandante. |
 | Estratégias | 63 temas comuns de Commander: tokens, aristocratas, reanimação, spellslinger, voltron, roubo, stax, storm, goad, clones, wheels, energia, landfall... |
 | Mecânicas | 14 habilidades: trample/atropelar, flying/voar, lifelink, deathtouch, haste... |
 | Funções | ramp, compra, remoção, board wipe, tutores, counterspell, proteção, recursão |

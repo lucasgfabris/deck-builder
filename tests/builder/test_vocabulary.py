@@ -17,7 +17,7 @@ from deckbuilder.enrich.ontology import KEYWORD
 from tests.builder.test_intent import BOOK
 from tests.enrich.factories import ONTOLOGY
 
-TRIBES = ["Elf", "Zombie", "Vampire", "Dragon", "Shapeshifter", "Goblin", "Warrior"]
+TRIBES = sorted({"Goblin", *ONTOLOGY.tribal.aliases})  # todas as tribos com nome em português
 
 # tema → (frase em português, frase em inglês)
 PHRASES: dict[str, tuple[str, str]] = {
@@ -131,6 +131,22 @@ def test_phrase_with_a_tribe_keeps_both(theme: str, phrase: str) -> None:
     found = themes_of(f"vampiros, {phrase}")
     assert "tribal:Vampire" in found
     assert theme in found
+
+
+TRIBE_CASES = [
+    pytest.param(tribe, term, id=f"{tribe}-{term}")
+    for tribe, terms in ONTOLOGY.tribal.aliases.items()
+    for term in terms
+]
+
+
+@pytest.mark.parametrize(("tribe", "term"), TRIBE_CASES)
+def test_every_portuguese_tribe_name_is_recognized(tribe: str, term: str) -> None:
+    assert f"tribal:{tribe}" in themes_of(f"deck de {term}")
+
+
+def test_bears_in_portuguese() -> None:
+    assert themes_of("deck de ursos") == ["tribal:Bear"]
 
 
 def test_no_term_belongs_to_two_sources() -> None:

@@ -19,7 +19,12 @@ from deckbuilder.db.models import Card
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.desktop import deck_folder, desktop_dir
 from deckbuilder.enrich.ontology import OntologyError, load_ontology
-from deckbuilder.enrich.service import enrich_is_current, ensure_enriched, ontology_fingerprint
+from deckbuilder.enrich.service import (
+    enrich_is_current,
+    ensure_enriched,
+    ontology_fingerprint,
+    untranslated_tribes,
+)
 from deckbuilder.export import ligamagic
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
@@ -95,6 +100,14 @@ def ingest(
     enriched = _enrich(session_factory, force=summary is not None)
     if enriched is not None:
         typer.echo(enriched)
+    with session_factory() as session:
+        missing = untranslated_tribes(session, load_ontology(get_settings().ontology_dir))
+    if missing:
+        typer.echo(
+            f"aviso: tribos sem nome em português ({', '.join(missing)}); rode "
+            "`uv run python scripts/tribe_names_pt.py` e acrescente em config/ontology/themes.yaml",
+            err=True,
+        )
     if failed:
         raise typer.Exit(code=1)
 
