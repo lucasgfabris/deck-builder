@@ -27,8 +27,7 @@ uv run pytest
 |---|---|---|
 | `uv run deckbuilder ingest` | Baixa os dados novos do Scryfall e do Commander Spellbook. Rodar uma vez por dia. | 1 |
 | `uv run deckbuilder validate <lista> --commander "<nome>"` | Valida uma lista pelas regras do Commander e mostra o menor bracket em que ela cabe. Repita `--commander` para um par; `--companion "<nome>"` e `--bracket N` são opcionais. Regras de banlist e bracket em `config/rulesets/`. | 3 |
-| `uv run deckbuilder enrich` | Extrai mecânicas, funções e tags. | 4 |
-| `uv run deckbuilder review` | Revisa as divergências entre a regex e o LLM. | 4 |
+| `uv run deckbuilder enrich` | Extrai funções e temas das cartas pela ontologia e pelas Oracle Tags. Rodar depois de cada `ingest`. | 4 |
 | `uv run deckbuilder index` | Gera os embeddings e o índice de busca. | 5 |
 | `uv run deckbuilder build "<ideia>"` | Monta o deck e grava `deck.txt` e `deck.md`. | 7 |
 

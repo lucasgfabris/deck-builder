@@ -1,0 +1,153 @@
+# Funções de uma carta no deck (D11, R22). Uma carta pode ter várias.
+# Padrão: todos os campos presentes precisam casar. `text` é regex sem diferenciar maiúsculas
+# sobre o texto canônico (sem lembrete, nome da carta trocado por CARDNAME, faces separadas
+# por //). `tag` casa a Oracle Tag e todas as descendentes, menos as de `exclude_tags`.
+# `type` e `subtype` olham a face da frente.
+
+oracle_tags:
+  ramp: 2f3e4ad7-5e60-41b4-bdbc-653f16869cf6
+  ritual: e6ca4e8a-7261-4e96-afb0-9b07777b2481
+  card-advantage: a9b682a7-47ed-4d0d-8a2f-30e9d075525f
+  cantrip: 42313c19-8be2-47d9-9d3a-99c39725b87d
+  loot: 1c2215a5-d782-4f1b-a223-2bbd26c1f532
+  rummage: dd8b138e-0261-4f35-bac0-e2a931abd96f
+  pure-draw: 45ae9f00-85ba-47ee-b07f-fa5f2e838124
+  impulse: c05235dd-282d-4799-95a8-44e8b0bd2d30
+  consult-onto-battlefield: eb7a19b0-5912-416b-a0d0-b6ade0dccc46
+  mulch: 82ae343d-7544-4b15-ac06-031c3d4a68a2
+  repeatable-mulch: d5564554-b2fa-40d7-b3d5-b11278461909
+  removal: 444f824c-f910-4530-9dbe-ede7a84cd7f9
+  sweeper: 3fb7e4fd-5304-4120-b7c4-8a89f70ad3f0
+  counterspell: 690fc968-48ba-4854-a948-3db6bf19d3a9
+  tutor: c768d2ec-3264-4a90-a98f-bea8467857d3
+  tutor-land: cc2644e4-57c6-46f7-a69c-0cd82dbf2e9d
+  tutor-self: 786f96df-a755-439c-aa28-514be3722900
+  protection: 6e2cdc7c-b02c-4b59-a171-f93723721b79
+  protects-self: 7f3dc4c4-73bf-46bc-a891-7fee49627b88
+  protects-creature: 7d4c079e-5fb5-487c-bb38-769d06ce1e2b
+  protects-land: 2a309ac1-4cf4-425b-8cfd-daee3b98f15c
+  protects-planeswalker: 286e8f1d-bdf7-4315-83a7-f4d4f7f6a801
+  phasing: 27f2eb0a-135c-4e53-81a5-29149a2b74b6
+  recursion: 82b824ad-648f-467f-a190-2e0fa9a795d2
+  recursion-self: c6252441-972e-4bda-931a-d504a81068f4
+  alternate-win-condition: 67db1fb0-26bd-49a0-9766-84ed4069dbdd
+
+roles:
+  ramp:
+    label: Ramp
+    description: >-
+      Acelera a mana de forma duradoura: permanente que não é terreno e gera mana, terreno a
+      mais no campo, terreno extra por turno, redução de custo ampla. Ritual (mana só no turno)
+      e o próprio terreno não contam.
+    patterns:
+      - tag: ramp
+        exclude_tags: [ritual]
+      - text: '(?:^|\n)[^\n"]*\{T\}[^\n"]*:\s*Add \{'
+        not_type: Land
+      - text: 'search your library for (?:a|an|up to (?:one|two|three|x)|two) (?:basic |snow )?(?:lands?|forest|island|swamp|mountain|plains)(?: cards?)?[^.]*onto the battlefield'
+        not_type: Land
+      - text: 'spells you cast cost \{\d+\} less to cast'
+      - text: 'put (?:a|up to (?:one|two)) land cards? from your hand onto the battlefield'
+      - text: 'you may play (?:an|two) additional lands?'
+
+  draw:
+    label: Compra
+    description: >-
+      Vantagem de cartas: compra duas ou mais, ou compra repetida, ou cartas extras do topo
+      (impulso). Cantrip (compra uma e se paga), loot e rummage não contam.
+    patterns:
+      - tag: card-advantage
+        exclude_tags: [cantrip, loot, rummage, pure-draw, impulse, consult-onto-battlefield, mulch, repeatable-mulch]
+      - text: '\bdraws? (?:two|three|four|five|six|seven|x|that many) cards'
+      - text: '\bdraws? (?:a|one) cards? for each'
+      - text: '(?:whenever|at the beginning of)[^.]*,[^.]*\bdraw (?:a|one) card'
+        not_text: 'then discard'
+      - text: 'exile the top (?:card|two cards|three cards|x cards)[^.]*\.[^.]*(?:you may (?:play|cast)|until)'
+
+  removal:
+    label: Remoção pontual
+    description: >-
+      Tira do jogo uma permanente do oponente por vez: destruir, exilar, devolver à mão,
+      -X/-X, dano a criatura, luta, sacrifício forçado. Board wipe é outra função.
+    patterns:
+      - tag: removal
+        exclude_tags: [sweeper]
+        not_text: '(?:destroy|exile) all|all (?:other )?creatures get -|creatures your opponents control get -|damage to each (?:other )?creature'
+      - text: '(?:destroy|exile) (?:up to (?:one|two) )?(?:another )?target (?:creature|artifact|enchantment|planeswalker|permanent|nonland permanent|nontoken|creature or planeswalker|artifact or enchantment|noncreature)(?![\w ]*\bcards?\b)'
+        not_text: 'return (?:it|that card|them|those cards) to the battlefield'
+      - text: 'return (?:up to one )?target (?:creature|nonland permanent|permanent|artifact|enchantment)[^.]*to (?:its|their) owner''s hand'
+      - text: 'deals? (?:\d+|x|damage equal to [^.]*) (?:damage )?to (?:any target|target creature|target creature or planeswalker|target attacking)'
+      - text: 'target creature (?:an opponent controls )?gets -(?:\d+|x)/-(?:[1-9]\d*|x)'
+      - text: '\bfights? (?:target|up to one target|another target)'
+      - text: '(?:each opponent|target (?:player|opponent)) sacrifices (?:a|an) (?:creature|nonland permanent|permanent|artifact|enchantment)'
+
+  board_wipe:
+    label: Board wipe
+    description: >-
+      Remove várias permanentes de uma vez: destruir, exilar ou devolver todas, -X/-X ou dano
+      em todas as criaturas. Inclui os de um lado só.
+    patterns:
+      - tag: sweeper
+      - text: '(?:destroy|exile) all (?:other )?(?:creatures|nonland permanents|permanents|artifacts|enchantments|planeswalkers|nontoken)'
+      - text: 'return all (?:other )?(?:creatures|nonland permanents|permanents)[^.]*to their owners'' hands'
+      - text: 'all (?:other )?creatures get -(?:\d+|x)/-(?:\d+|x)'
+      - text: 'deals? (?:\d+|x) damage to each (?:other )?creature'
+      - text: 'each (?:player|opponent) sacrifices (?:all|that many|(?:two|three|four|five|x) )'
+
+  counterspell:
+    label: Anula
+    description: Anula mágica ou habilidade.
+    patterns:
+      - tag: counterspell
+      - text: '\bcounter (?:target|up to one target|that|each|all)[^.]*(?:spell|ability)'
+
+  tutor:
+    label: Tutor
+    description: >-
+      Busca no grimório uma carta que não é terreno. Busca de terreno é ramp; carta que só busca
+      cópias de si mesma não conta.
+    patterns:
+      - tag: tutor
+        exclude_tags: [tutor-land, tutor-self]
+        not_text: 'search your library for (?:a|an|up to \w+|any number of) (?:basic |snow )?(?:lands?|forest|island|swamp|mountain|plains)\b'
+      - text: 'search your library for (?:a|an|any number of|any|up to (?:one|two|three|x)|two|three) (?!(?:basic |snow |nonbasic )?(?:lands?|forest|island|swamp|mountain|plains)\b)(?!card named)[^.]*cards?'
+
+  protection:
+    label: Proteção
+    description: >-
+      Protege as próprias permanentes ou o jogador: dá hexproof, indestrutível, proteção,
+      shroud, faz sair de fase ou impede a remoção. A palavra-chave da própria criatura não
+      conta.
+    patterns:
+      - tag: protection
+        exclude_tags: [protects-self, protects-creature, protects-land, protects-planeswalker]
+      - tag: phasing
+        text: 'you control[^.]*phase out|phase out'
+      - text: '(?:creatures|permanents|artifacts|planeswalkers|commanders?) you control (?:gain|have|get)[^.]*(?:hexproof|indestructible|shroud|protection from)'
+      - text: '(?:target|up to one target|another target) (?:creature|permanent|artifact) (?:you control )?gains? [^.]*(?:hexproof|indestructible|shroud|protection from)'
+      - text: '(?:equipped|enchanted) creature (?:has|gets [^.]* and has|gains) [^.]*(?:hexproof|indestructible|shroud|protection from)'
+      - text: 'you (?:have|gain) (?:hexproof|shroud|protection from)'
+
+  recursion:
+    label: Recursão
+    description: >-
+      Traz de volta do cemitério uma carta que não é ela mesma, para a mão ou para o campo
+      (inclui reanimação).
+    patterns:
+      - tag: recursion
+        exclude_tags: [recursion-self]
+      - text: 'return (?:up to (?:one|two|three|x) )?(?:another )?(?:target|a|an|all|each)[^.]*cards? from (?:your|a|any) graveyard to (?:your hand|the battlefield)'
+      - text: 'put (?:up to one )?(?:target|a|an)[^.]*cards? from (?:a|your|any) graveyard onto the battlefield'
+
+  win_condition:
+    label: Condição de vitória
+    description: >-
+      Encerra o jogo por si ou quase: vitória alternativa, oponente perde o jogo, dreno ou dano
+      em todos os oponentes que escala, pump em massa com atropelar.
+    patterns:
+      - tag: alternate-win-condition
+      - text: '\byou win the game'
+      - text: '(?:each opponent|target (?:player|opponent)|that player) loses the game'
+      - text: 'each opponent loses (?:x|half|life equal)'
+      - text: 'creatures you control get \+(?:x|[3-9]|\d\d)/\+(?:x|[3-9]|\d\d) and gain trample'
+      - text: 'creatures you control gain trample and get \+x/\+x'

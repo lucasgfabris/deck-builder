@@ -4,10 +4,13 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic import ValidationError
 
 from deckbuilder import __version__
 from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
+from deckbuilder.enrich.ontology import OntologyError, load_ontology
+from deckbuilder.enrich.service import run_extraction
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
@@ -114,8 +117,17 @@ def format_result(result: DatasetResult) -> str:
 
 @app.command()
 def enrich() -> None:
-    """Extrai mecânicas, funções e tags das cartas alteradas."""
-    _not_implemented(4)
+    """Extrai funções e temas das cartas pela ontologia (regras de texto e Oracle Tags)."""
+    try:
+        ontology = load_ontology(get_settings().ontology_dir)
+    except (OntologyError, ValidationError) as exc:
+        typer.echo(f"erro na ontologia: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    summary = run_extraction(get_sessionmaker(), ontology)
+    typer.echo(
+        f"enrich: {_thousands(summary.cards)} cartas, "
+        f"{_thousands(summary.features)} funções e temas, em {summary.seconds:.0f} s"
+    )
 
 
 @app.command()
@@ -194,9 +206,3 @@ def format_report(report: ValidationReport, ruleset: Ruleset) -> str:
         lines.append(f"INVÁLIDO, {count} {'problema' if count == 1 else 'problemas'}:")
         lines += [f"  {violation}" for violation in report.violations]
     return "\n".join(lines)
-
-
-@app.command()
-def review() -> None:
-    """Revisa as anotações em que a regex e o LLM divergem."""
-    _not_implemented(4)

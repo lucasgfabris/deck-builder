@@ -173,3 +173,19 @@ class CardTag(Base):
     source: Mapped[str] = mapped_column(String(16), primary_key=True)
     weight: Mapped[str] = mapped_column(String(16))
     annotation: Mapped[str | None] = mapped_column(Text)
+
+
+class CardFeature(Base):
+    """Função (`relation = role`) ou tema (`provides`/`consumes`) de uma carta, por origem."""
+
+    __tablename__ = "card_feature"
+    __table_args__ = (Index("ix_card_feature_feature", "feature", "relation"),)
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
+    )
+    feature: Mapped[str] = mapped_column(Text, primary_key=True)
+    relation: Mapped[str] = mapped_column(String(16), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16), primary_key=True)
+    strength: Mapped[int] = mapped_column(SmallInteger)
+    evidence: Mapped[str | None] = mapped_column(Text)

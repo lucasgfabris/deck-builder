@@ -20,8 +20,6 @@ def test_version() -> None:
 @pytest.mark.parametrize(
     ("args", "stage"),
     [
-        (["enrich"], 4),
-        (["review"], 4),
         (["index"], 5),
         (["build", "deck de guerreiros"], 7),
     ],

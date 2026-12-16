@@ -1,0 +1,414 @@
+# Temas de sinergia (D11). `provides`: a carta alimenta o tema; `consumes`: a carta se beneficia
+# dele. Sinergia entre A e B = fornece(A) ∩ consome(B). Mesmo formato de padrão de roles.yaml.
+
+oracle_tags:
+  repeatable-token-generator: a9657a5d-e7f8-4000-a795-7a78b5fb8923
+  token-doubler: 555bae1d-4eeb-4310-9ed5-cf66378f264f
+  synergy-token: 9353fde3-59e2-46ab-8dd7-12c699f6e68f
+  anthem: 0454fcef-0118-4f10-b9d7-c071845bfbd4
+  sacrifice-outlet: c7bd55a7-1ea0-49da-b25e-0be470fbe8ec
+  sacrifice-matters: 22aee825-b6ba-4175-8056-5f88fce1205a
+  death-trigger: 3bcd7cdd-61ca-42dd-adc5-1a695eaec2d2
+  gives-p1-p1-counters: c1100c9e-08bf-4845-9263-1a5f86b9005f
+  counters-matter: 9cbfd4f0-aa13-4d0e-9e57-11d1d482e8a0
+  flicker: e4f2ccba-e715-40cb-8540-5a5d50a5a7bc
+  landfall: cf47a50c-6dae-439d-9ad8-d2f60adcb4ce
+  lands-matter: b60d141a-2e6d-4851-ad80-8d5111d097fa
+  land-ramp: 8e3bf407-28b7-49ab-83d5-5a9c46b1cd79
+  lifegain: 4caab3cc-1d60-44fb-a26a-cc833bc67c97
+  lifegain-matters: 72cb9a08-aeff-4928-aed0-56523d308edb
+  synergy-artifact: 56907a60-c8bc-4427-a62c-517bdc55fb79
+  synergy-enchantment: fe836fff-ab69-4e46-9ada-0733717862c4
+  synergy-equipment: 1e0533e5-a1c0-4f02-9332-f73dc05663ce
+  synergy-aura: c42516cf-68c1-45f7-bf08-cbb3b69dc19e
+  synergy-vehicle: 8a3188e6-3173-4f4d-b157-0fa32958ec55
+  synergy-legendary: 394a55d0-f936-4742-a71f-81eede568e63
+  synergy-planeswalker: f37f6dc1-dd7f-42aa-a8ae-7b9207b2049a
+  synergy-instant: 643c76a4-7481-4105-9a00-f523cf984056
+  synergy-sorcery: 8babb8fc-230a-4a2f-b948-722402e7d6d9
+  synergy-treasure: 7aa673f7-8c10-464c-8e3f-55b7f0f7fed3
+  magecraft: 97ac67a7-576c-4edb-97f6-79d7979877fc
+  mill-opponent: 514b336c-7e68-465e-874f-e3de89dbbb53
+  mill-self: bcae5f6a-f68b-4217-8f6c-0b4d31abd045
+  discard-outlet: 2af2712e-6228-4559-836f-3cdb65db1242
+  reanimate: 524d7da0-9b4b-4567-bf38-a867673e21f3
+  cards-in-graveyard-matter: 7b69d9ad-db35-4299-9335-76e20e01e709
+  extra-combat-phase: b0fb4bcb-d667-4799-9eee-7071c69bcd55
+  attacking-matters: d540c4fb-c2dd-49be-aecc-73883ae9edd9
+  gives-evasion: 6cdeab4c-72a6-4f40-ab19-14284d6cf775
+  burn-player-each: 176bf93b-198a-4327-b109-00af6c79bd08
+  draw-matters: e09bd7ce-86c3-4870-87d9-f213ecae2c17
+  poison-mechanics: 4a498561-a13c-4c55-ab24-28a2f6b99e85
+
+# tribal:<Tipo> é gerado para cada tipo de criatura com pelo menos min_cards criaturas legais:
+# fornece = criatura do tipo ou que cria ficha do tipo; consome = texto que cita o tipo.
+tribal:
+  min_cards: 30
+  plurals:
+    Dwarf: Dwarves
+    Elf: Elves
+    Wolf: Wolves
+    Werewolf: Werewolves
+    Mouse: Mice
+    Fungus: Fungi
+    Djinn: Djinn
+    Sheep: Sheep
+    Fish: Fish
+    Octopus: Octopuses
+    Ox: Oxen
+    Leech: Leeches
+    Sphinx: Sphinxes
+    Fox: Foxes
+    Lynx: Lynxes
+    Mantis: Mantises
+    Phoenix: Phoenixes
+    Golem: Golems
+    Homunculus: Homunculi
+    Cyclops: Cyclopes
+    Pegasus: Pegasi
+    Merfolk: Merfolk
+    Kithkin: Kithkin
+    Samurai: Samurai
+    Ninja: Ninjas
+    Bat: Bats
+
+themes:
+  tokens:
+    label: Fichas
+    description: Cria fichas de criatura e se beneficia de ter fichas.
+    provides:
+      - text: '\bcreates? (?:a|an|one|two|three|four|five|six|seven|x|that many|a number of|\d+) [^.]{0,80}?\bcreature tokens?\b'
+      - tag: repeatable-token-generator
+      - tag: token-doubler
+      - text: '\bpopulate\b'
+    consumes:
+      - tag: synergy-token
+      - tag: token-doubler
+      - text: '(?:creature )?tokens? (?:you control|creatures you control) (?:get|have|gain)'
+      - text: 'whenever (?:one or more|a|another) (?:creature )?tokens? (?:you control )?(?:enters|leave|die)'
+      - text: 'for each (?:creature )?token you control'
+
+  go_wide:
+    label: Muitas criaturas
+    description: Ganha com o número de criaturas em campo (anthem, "para cada criatura").
+    provides:
+      - text: '\bcreates? (?:two|three|four|five|six|seven|x|that many|a number of|\d+) [^.]{0,80}?\bcreature tokens\b'
+      - tag: repeatable-token-generator
+    consumes:
+      - tag: anthem
+      - text: '(?:other )?creatures you control get \+\d+/\+\d+'
+      - text: 'for each (?:other )?creature you control'
+      - text: 'number of (?:other )?creatures you control'
+      - text: 'creatures you control get \+(?:x|\d+)/\+(?:x|\d+) and gain trample'
+
+  aristocrats:
+    label: Aristocratas
+    description: Sacrifica criaturas por valor e ganha quando criaturas morrem.
+    provides:
+      - tag: sacrifice-outlet
+      - text: 'sacrifice (?:a|another|one or more|x) (?:other )?(?:nontoken )?creatures?:'
+      - text: 'sacrifice (?:a|another) (?:other )?creature(?: or (?:artifact|enchantment))?[^.:]*?:'
+    consumes:
+      - tag: death-trigger
+      - tag: sacrifice-matters
+      - text: 'whenever (?:a|another|one or more) (?:other )?(?:nontoken )?(?:creatures?|permanents?)(?: you control)?(?: or [^.,]*?)? dies'
+      - text: 'whenever you sacrifice (?:a|another|one or more)'
+
+  counters:
+    label: Marcadores +1/+1
+    description: Coloca marcadores +1/+1 e ganha com eles (inclui proliferar).
+    provides:
+      - tag: gives-p1-p1-counters
+      - text: 'put (?:a|an|one|two|three|four|x|that many|\w+ additional) \+1/\+1 counters? on (?:target|each|another|up to|any number)'
+      - text: '\bproliferate\b'
+    consumes:
+      - tag: counters-matter
+      - text: 'with (?:a|one or more) \+1/\+1 counters? on (?:it|them)'
+      - text: 'whenever one or more \+1/\+1 counters are put'
+      - text: 'for each \+1/\+1 counter'
+      - text: 'if (?:one or more )?\+1/\+1 counters would be put'
+
+  blink:
+    label: Blink
+    description: Exila e devolve permanentes; criaturas com efeito ao entrar.
+    provides:
+      - tag: flicker
+      - text: 'exile (?:up to (?:one|two) )?(?:another )?target [^.]*you control[^.]*return (?:it|that card|them|those cards) to the battlefield'
+    consumes:
+      - text: '\bwhen (?:CARDNAME|this creature) enters\b'
+        type: Creature
+
+  landfall:
+    label: Landfall
+    description: Ganha quando terrenos entram; põe terrenos extras no campo.
+    provides:
+      - tag: land-ramp
+      - text: 'you may play (?:an|two) additional lands?'
+      - text: 'return (?:target|a|up to \w+ target) land cards? from your graveyard to the battlefield'
+    consumes:
+      - tag: landfall
+      - keyword: Landfall
+      - text: 'whenever (?:a|one or more) lands? (?:you control )?enters?'
+
+  lands:
+    label: Terrenos importam
+    description: Conta terrenos, joga terrenos do cemitério, sacrifica terrenos.
+    provides:
+      - tag: land-ramp
+      - text: 'sacrifice a land'
+    consumes:
+      - tag: lands-matter
+      - text: 'for each land you control'
+      - text: 'number of lands you control'
+      - text: 'play lands from your graveyard'
+
+  spellslinger:
+    label: Mágicas instantâneas
+    description: Instantâneas e feitiços, e quem ganha quando eles são conjurados.
+    provides:
+      - type: Instant
+      - type: Sorcery
+    consumes:
+      - tag: synergy-instant
+      - tag: synergy-sorcery
+      - tag: magecraft
+      - keyword: Magecraft
+      - keyword: Prowess
+      - text: 'whenever you cast (?:or copy )?(?:an|a) (?:instant or sorcery|noncreature) spell'
+      - text: 'instant and sorcery spells you cast cost'
+
+  graveyard:
+    label: Cemitério
+    description: Enche o próprio cemitério e usa cartas de lá.
+    provides:
+      - tag: mill-self
+      - tag: discard-outlet
+      - text: '\bmill (?:a|one|two|three|four|five|six|seven|eight|x|that many) cards?'
+        not_text: '(?:target|each) (?:player|opponent)[^.]*mills'
+      - text: 'put the top [^.]* cards? of your library into your graveyard'
+    consumes:
+      - tag: reanimate
+      - tag: cards-in-graveyard-matter
+      - keyword: Flashback
+      - keyword: Unearth
+      - keyword: Escape
+      - keyword: Delve
+      - keyword: Embalm
+      - keyword: Disturb
+      - text: '(?:cast|play) [^.]* from your graveyard'
+      - text: 'for each (?:creature )?card in your graveyard'
+
+  reanimator:
+    label: Reanimação
+    description: Põe criaturas grandes no cemitério e as traz de volta ao campo.
+    provides:
+      - text: 'discard (?:a|two|three|x) cards?'
+        not_text: 'target (?:player|opponent) discards'
+      - tag: mill-self
+    consumes:
+      - tag: reanimate
+      - text: 'put (?:up to one )?(?:target|a|an) [^.]*creature cards? from (?:a|your|any) graveyard onto the battlefield'
+      - text: 'return (?:up to one )?target creature card from your graveyard to the battlefield'
+
+  lifegain:
+    label: Ganho de vida
+    description: Ganha vida e se beneficia de ganhar vida.
+    provides:
+      - tag: lifegain
+      - keyword: Lifelink
+      - text: '\byou gain (?:\d+|x|that much) life'
+    consumes:
+      - tag: lifegain-matters
+      - text: 'whenever you gain life'
+      - text: 'if you would gain life'
+
+  artifacts:
+    label: Artefatos
+    description: Artefatos e quem ganha com eles.
+    provides:
+      - type: Artifact
+      - text: '\bcreates? [^.]{0,40}?\b(?:Treasure|Clue|Food|Blood|Map|Powerstone|Gold|Junk|Thopter|Servo|artifact) tokens?\b'
+    consumes:
+      - tag: synergy-artifact
+      - keyword: Affinity
+      - keyword: Improvise
+      - keyword: Metalcraft
+      - text: 'whenever (?:an|one or more|another) (?:nontoken )?artifacts? (?:you control )?(?:enters|is put into)'
+      - text: 'for each artifact you control'
+      - text: 'artifact spells you cast cost'
+
+  enchantments:
+    label: Encantamentos
+    description: Encantamentos e quem ganha com eles.
+    provides:
+      - type: Enchantment
+    consumes:
+      - tag: synergy-enchantment
+      - keyword: Constellation
+      - text: 'whenever (?:you cast )?(?:an|one or more|another) enchantments?(?: spell)? (?:you control )?(?:enters|$)'
+      - text: 'whenever you cast an enchantment spell'
+      - text: 'for each enchantment you control'
+
+  equipment:
+    label: Equipamentos
+    description: Equipamentos e criaturas que ganham com eles.
+    provides:
+      - subtype: Equipment
+    consumes:
+      - tag: synergy-equipment
+      - text: 'equipment (?:you control|spells you cast)'
+      - text: 'whenever (?:a|an) equipment'
+      - text: 'for each equipment'
+      - text: 'becomes equipped'
+      - text: 'attach (?:target|an|up to one) equipment'
+
+  auras:
+    label: Auras
+    description: Auras e criaturas que ganham com elas.
+    provides:
+      - subtype: Aura
+    consumes:
+      - tag: synergy-aura
+      - text: 'whenever you cast an aura'
+      - text: 'aura spells'
+      - text: 'for each aura'
+      - text: 'enchanted by'
+
+  voltron:
+    label: Voltron
+    description: Uma criatura (em geral o comandante) muito forte que vence pelo dano de comandante.
+    provides:
+      - subtype: Equipment
+        text: 'equipped creature gets \+'
+      - subtype: Aura
+        text: 'enchanted creature gets \+'
+      - text: 'double strike'
+        not_type: Creature
+    consumes:
+      - text: 'for each (?:aura|equipment)[^.]* attached'
+      - text: 'whenever (?:CARDNAME|this creature) (?:becomes the target|deals combat damage to a player)'
+        type: Creature
+
+  combat:
+    label: Combate
+    description: Ataca muito; ganha quando criaturas atacam; dá evasão ou ímpeto ao time.
+    provides:
+      - tag: gives-evasion
+        text: 'creatures you control'
+      - text: 'creatures you control (?:have|gain) (?:haste|flying|trample|menace|double strike)'
+    consumes:
+      - tag: attacking-matters
+      - text: 'whenever (?:a|one or more|another) (?:other )?creatures? you control attacks?'
+      - text: 'attacking creatures you control get'
+      - keyword: Battle cry
+      - keyword: Myriad
+      - keyword: Melee
+
+  extra_combat:
+    label: Combates extras
+    description: Fases de combate adicionais e quem ganha com cada ataque.
+    provides:
+      - tag: extra-combat-phase
+      - text: 'additional combat phase'
+    consumes:
+      - text: 'whenever (?:CARDNAME|this creature|a creature you control|one or more creatures you control) attacks'
+
+  treasure:
+    label: Tesouros
+    description: Cria Tesouros e ganha com eles.
+    provides:
+      - text: '\bcreates? [^.]{0,40}?\bTreasure tokens?\b'
+    consumes:
+      - tag: synergy-treasure
+      - text: 'whenever you sacrifice (?:a|one or more) Treasures?'
+      - text: 'Treasures? you control'
+
+  draw_matters:
+    label: Comprar importa
+    description: Ganha quando compra cartas; efeitos de wheel.
+    provides:
+      - text: '\bdraws? (?:two|three|four|five|six|seven|x|that many) cards'
+      - text: 'each player discards (?:their|his or her) hand[^.]*draws'
+    consumes:
+      - tag: draw-matters
+      - text: 'whenever you draw (?:a|your second|one or more) cards?'
+      - text: 'whenever (?:an opponent|a player) draws'
+
+  discard:
+    label: Descarte
+    description: Descarta as próprias cartas e ganha com isso (madness, "sempre que descartar").
+    provides:
+      - tag: discard-outlet
+      - text: '(?:^|\n)[^"\n]*discard (?:a|two|x) cards?(?: at random)?:'
+    consumes:
+      - keyword: Madness
+      - text: 'whenever you discard (?:a|one or more)'
+      - text: 'whenever (?:a|one or more) (?:player|opponent)s? discards?'
+
+  mill:
+    label: Moer oponentes
+    description: Põe cartas do grimório dos oponentes no cemitério e ganha com isso.
+    provides:
+      - tag: mill-opponent
+      - text: '(?:target (?:player|opponent)|each opponent|each player) mills'
+    consumes:
+      - text: 'cards? in (?:each|target|an) opponent''s graveyard'
+      - text: 'whenever (?:an opponent|one or more opponents?) mills?'
+
+  drain:
+    label: Dreno
+    description: Tira vida de todos os oponentes aos poucos e ganha quando eles perdem vida.
+    provides:
+      - tag: burn-player-each
+      - text: 'each opponent loses (?:\d+|x|that much) life'
+      - text: 'deals? (?:\d+|x) damage to each opponent'
+    consumes:
+      - text: 'whenever (?:an opponent|one or more opponents) loses? life'
+      - text: 'whenever a source you control deals noncombat damage'
+
+  planeswalkers:
+    label: Planeswalkers
+    description: Planeswalkers e quem os protege ou multiplica lealdade.
+    provides:
+      - type: Planeswalker
+    consumes:
+      - tag: synergy-planeswalker
+      - text: 'planeswalkers? you control'
+      - text: 'loyalty abilit'
+      - text: '\bproliferate\b'
+
+  vehicles:
+    label: Veículos
+    description: Veículos e tripulantes.
+    provides:
+      - subtype: Vehicle
+    consumes:
+      - tag: synergy-vehicle
+      - text: 'vehicles? you control'
+      - text: 'whenever (?:a|one or more) vehicles?'
+      - text: 'crews? (?:a|one or more) vehicles?'
+
+  legends:
+    label: Lendárias
+    description: Permanentes lendárias e mágicas históricas.
+    provides:
+      - text: '\bhistoric\b'
+        not_text: 'historic spell'
+    consumes:
+      - tag: synergy-legendary
+      - text: 'whenever you cast a (?:legendary|historic) spell'
+      - text: 'legendary (?:creatures|permanents|spells) you control'
+      - text: 'for each legendary'
+
+  poison:
+    label: Veneno
+    description: Marcadores de veneno (infect, tóxico) e proliferar.
+    provides:
+      - tag: poison-mechanics
+      - keyword: Infect
+      - keyword: Toxic
+      - keyword: Poisonous
+      - text: 'poison counter'
+    consumes:
+      - text: '\bproliferate\b'
+      - text: 'poison counters?'
