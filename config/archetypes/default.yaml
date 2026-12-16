@@ -1,0 +1,11 @@
+# Cotas (R22) e pesos de pontuação (R23). Os outros arquivos mudam só o que for diferente.
+quotas: {ramp: 10, draw: 10, removal: 8, board_wipe: 3, protection: 3, win_condition: 3}
+weights:
+  theme: 3.0       # a carta fornece ou consome um tema pedido
+  commander: 2.0   # sinergia com o comandante
+  synergy: 1.5     # sinergia com as cartas já escolhidas
+  role: 4.0        # função cuja cota ainda falta
+  popularity: 2.0  # edhrec_rank normalizado
+  semantic: 1.0    # proximidade com o texto da ideia
+  curve: 0.35      # penalidade por ponto de MV acima de 3
+  off_theme: 1.5   # penalidade por depender de um tema que o deck não tem

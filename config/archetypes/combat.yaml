@@ -1,0 +1,2 @@
+themes: {combat: 1.0, go_wide: 0.6}
+quotas: {board_wipe: 2, win_condition: 4, protection: 4}

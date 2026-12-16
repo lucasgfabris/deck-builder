@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     rulesets_dir: Path = Path("config/rulesets")
     ontology_dir: Path = Path("config/ontology")
+    archetypes_dir: Path = Path("config/archetypes")
+    embedding_model: str = "intfloat/multilingual-e5-base"
 
 
 @lru_cache

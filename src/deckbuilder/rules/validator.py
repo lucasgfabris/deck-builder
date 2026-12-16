@@ -24,6 +24,7 @@ def validate(
     ruleset: Ruleset,
     cards: Mapping[uuid.UUID, CardInfo],
     bracket: int | None = None,
+    two_card_combos: list[str] | None = None,
 ) -> list[Violation]:
     """Lista de violações (vazia quando o deck é válido). `cards` tem todas as cartas do deck."""
     commanders = [cards[oracle_id] for oracle_id in deck.commanders]
@@ -55,7 +56,8 @@ def validate(
     if companion_card:
         violations += _check_companion(companion_card, starting, ruleset)
     if bracket is not None:
-        violations += brackets.check(brackets.analyze(starting, ruleset), ruleset, bracket)
+        report = brackets.analyze(starting, ruleset, two_card_combos)
+        violations += brackets.check(report, ruleset, bracket)
     return violations
 
 

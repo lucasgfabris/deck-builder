@@ -7,10 +7,14 @@ import typer
 from pydantic import ValidationError
 
 from deckbuilder import __version__
+from deckbuilder.builder.pipeline import BuildError
+from deckbuilder.builder.service import Options, build_deck, write_deck
 from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.enrich.ontology import OntologyError, load_ontology
 from deckbuilder.enrich.service import run_extraction
+from deckbuilder.index.build import run_index
+from deckbuilder.index.embedder import SentenceTransformerEmbedder
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
@@ -19,16 +23,12 @@ from deckbuilder.normalize.service import LoadError, dataset_of, run_load
 from deckbuilder.rules.decklist import DecklistError, parse_decklist
 from deckbuilder.rules.ruleset import Ruleset, RulesetError, active_ruleset
 from deckbuilder.rules.service import ValidationReport, validate_decklist
+from deckbuilder.synergy.combos import sync_combos
 
 app = typer.Typer(
     help="Monta decks Commander a partir de uma ideia em linguagem natural.",
     no_args_is_help=True,
 )
-
-
-def _not_implemented(stage: int) -> None:
-    typer.echo(f"Ainda não implementado (etapa {stage} do plano).", err=True)
-    raise typer.Exit(code=1)
 
 
 def _version(value: bool) -> None:
@@ -80,6 +80,9 @@ def ingest(
         typer.echo(f"carga: FALHOU: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     typer.echo(format_summary(summary))
+    combos = sync_combos(session_factory, force=summary is not None)
+    if combos is not None:
+        typer.echo(f"combos: {_thousands(combos)} carregados do Commander Spellbook")
     if failed:
         raise typer.Exit(code=1)
 
@@ -133,18 +136,76 @@ def enrich() -> None:
 @app.command()
 def index() -> None:
     """Gera embeddings e índice de busca das cartas alteradas."""
-    _not_implemented(5)
+    settings = get_settings()
+    ontology = load_ontology(settings.ontology_dir)
+    summary = run_index(
+        get_sessionmaker(),
+        ontology,
+        SentenceTransformerEmbedder(settings.embedding_model),
+        progress=lambda done, total: typer.echo(f"  {done}/{total} documentos", err=True),
+    )
+    typer.echo(
+        f"index: {_thousands(summary.cards)} cartas, {_thousands(summary.embedded)} documentos "
+        f"novos, {_thousands(summary.removed)} removidos, em {summary.seconds:.0f} s"
+    )
 
 
 @app.command()
 def build(
-    idea: Annotated[str, typer.Argument(help="A ideia do deck em texto livre.")],
+    idea: Annotated[str, typer.Argument(help="A ideia do deck em texto livre.")] = "",
     out: Annotated[Path, typer.Option(help="Pasta onde gravar deck.txt e deck.md.")] = Path(
         "decks"
     ),
+    commander: Annotated[
+        list[str] | None, typer.Option(help="Comandante; repita para um par.")
+    ] = None,
+    theme: Annotated[
+        list[str] | None, typer.Option(help="Tema da ontologia (ex.: tokens, tribal:Elf).")
+    ] = None,
+    colors: Annotated[str | None, typer.Option(help="Cores: WUB, mardu, C (incolor)...")] = None,
+    bracket: Annotated[int | None, typer.Option(help="Bracket de 1 a 5 (padrão 3).")] = None,
+    include: Annotated[list[str] | None, typer.Option(help="Carta que deve entrar.")] = None,
+    exclude: Annotated[list[str] | None, typer.Option(help="Carta que não pode entrar.")] = None,
+    semantic: Annotated[
+        bool, typer.Option(help="Usa a busca semântica local (carrega o modelo de embeddings).")
+    ] = True,
 ) -> None:
     """Monta um deck a partir de uma ideia."""
-    _not_implemented(7)
+    if not (idea.strip() or commander or theme):
+        typer.echo("erro: passe uma ideia, --commander ou --theme", err=True)
+        raise typer.Exit(code=2)
+    settings = get_settings()
+    options = Options(
+        commanders=commander or [],
+        themes=theme or [],
+        colors=colors,
+        bracket=bracket,
+        include=include or [],
+        exclude=exclude or [],
+    )
+    embedder = SentenceTransformerEmbedder(settings.embedding_model) if semantic else None
+    try:
+        with get_sessionmaker()() as session:
+            result, ontology = build_deck(
+                session,
+                settings,
+                idea,
+                options,
+                embedder,
+                progress=lambda step: typer.echo(f"  {step}...", err=True),
+            )
+    except (BuildError, RulesetError, OntologyError, ValueError) as exc:
+        typer.echo(f"erro: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    text, markdown = write_deck(result, ontology, out)
+    names = " e ".join(card.name for card in result.commanders)
+    typer.echo(
+        f"{names}: {result.size} cartas, bracket {result.spec.bracket} "
+        f"(cabe a partir do {result.minimum_bracket})."
+    )
+    for warning in result.warnings:
+        typer.echo(f"  aviso: {warning}")
+    typer.echo(f"Gravado em {text} e {markdown}.")
 
 
 @app.command()
@@ -185,7 +246,7 @@ def format_report(report: ValidationReport, ruleset: Ruleset) -> str:
     found = report.bracket_report
     minimum = report.minimum_bracket
     combos = (
-        "não avaliados (etapa 6)"
+        "não avaliados (rode `deckbuilder ingest`)"
         if found.two_card_combos is None
         else _names(found.two_card_combos)
     )

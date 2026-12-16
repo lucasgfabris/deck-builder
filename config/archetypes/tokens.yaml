@@ -1,0 +1,2 @@
+themes: {tokens: 1.0, go_wide: 0.8}
+quotas: {board_wipe: 2, win_condition: 5}

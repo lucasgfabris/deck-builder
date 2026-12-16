@@ -11,6 +11,7 @@ from deckbuilder.rules.decklist import DeckLine
 from deckbuilder.rules.ruleset import Ruleset
 from deckbuilder.rules.validator import validate
 from deckbuilder.rules.violations import Deck, Violation
+from deckbuilder.synergy.combos import combos_with, two_card_combo_names
 
 
 @dataclass(frozen=True)
@@ -81,11 +82,17 @@ def validate_decklist(
     ids = [*deck.commanders, *deck.cards] + ([deck.companion] if deck.companion else [])
     cards = load_cards(session, ids)
     starting = [cards[oracle_id] for oracle_id in [*deck.commanders, *deck.cards]]
-    report = brackets.analyze(starting, ruleset)
+    found = combos_with(session, [card.oracle_id for card in starting])
+    pairs = (
+        None
+        if found is None
+        else two_card_combo_names(found, {key: card.name for key, card in cards.items()})
+    )
+    report = brackets.analyze(starting, ruleset, pairs)
     return ValidationReport(
         deck=deck,
         cards=cards,
-        violations=validate(deck, ruleset, cards, bracket),
+        violations=validate(deck, ruleset, cards, bracket, pairs),
         bracket=bracket,
         bracket_report=report,
         minimum_bracket=brackets.minimum_bracket(report, ruleset),

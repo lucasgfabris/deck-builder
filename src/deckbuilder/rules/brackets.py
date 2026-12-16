@@ -1,6 +1,7 @@
 """R17: Game Changers, fast mana, turnos extras e destruição em massa de terrenos.
 
-Combos de duas cartas dependem do Commander Spellbook (etapa 6) e ficam como não avaliados."""
+Os combos de duas cartas vêm do Commander Spellbook; sem combos carregados, ficam como não
+avaliados."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ class BracketReport:
     fast_mana: list[str]
     extra_turns: list[str]
     mass_land_denial: list[str]
-    two_card_combos: list[str] | None = None  # None: ainda não avaliado (etapa 6)
+    two_card_combos: list[str] | None = None  # None: não avaliado
 
 
 def _matches(card: CardInfo, rule: TagRule) -> bool:
@@ -27,7 +28,9 @@ def _matches(card: CardInfo, rule: TagRule) -> bool:
     )
 
 
-def analyze(cards: Iterable[CardInfo], ruleset: Ruleset) -> BracketReport:
+def analyze(
+    cards: Iterable[CardInfo], ruleset: Ruleset, two_card_combos: list[str] | None = None
+) -> BracketReport:
     unique = sorted({card.oracle_id: card for card in cards}.values(), key=lambda card: card.name)
     return BracketReport(
         game_changers=[card.name for card in unique if card.game_changer],
@@ -38,6 +41,7 @@ def analyze(cards: Iterable[CardInfo], ruleset: Ruleset) -> BracketReport:
         ],
         extra_turns=[card.name for card in unique if _matches(card, ruleset.extra_turns)],
         mass_land_denial=[card.name for card in unique if _matches(card, ruleset.mass_land_denial)],
+        two_card_combos=two_card_combos,
     )
 
 
@@ -70,7 +74,7 @@ def check(report: BracketReport, ruleset: Ruleset, bracket: int) -> list[Violati
 
 
 def minimum_bracket(report: BracketReport, ruleset: Ruleset) -> int:
-    """Menor bracket cujos limites o deck respeita (sem contar combos, ainda não avaliados)."""
+    """Menor bracket cujos limites o deck respeita."""
     for bracket in sorted(ruleset.brackets):
         if not check(report, ruleset, bracket):
             return bracket

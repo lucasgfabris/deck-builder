@@ -44,6 +44,57 @@ oracle_tags:
 # fornece = criatura do tipo ou que cria ficha do tipo; consome = texto que cita o tipo.
 tribal:
   min_cards: 30
+  aliases:
+    Warrior: ["guerreiro", "guerreiros", "guerreira", "guerreiras"]
+    Elf: ["elfo", "elfos"]
+    Goblin: ["duende", "duendes"]
+    Zombie: ["zumbi", "zumbis"]
+    Dragon: ["dragao", "dragoes"]
+    Vampire: ["vampiro", "vampiros"]
+    Angel: ["anjo", "anjos"]
+    Demon: ["demonio", "demonios"]
+    Wizard: ["mago", "magos"]
+    Knight: ["cavaleiro", "cavaleiros"]
+    Soldier: ["soldado", "soldados"]
+    Merfolk: ["sereia", "sereias", "tritao", "tritoes"]
+    Cat: ["gato", "gatos", "felino", "felinos"]
+    Dog: ["cachorro", "cachorros", "cao", "caes"]
+    Dinosaur: ["dinossauro", "dinossauros"]
+    Beast: ["fera", "feras", "besta", "bestas"]
+    Spirit: ["espirito", "espiritos"]
+    Elemental: ["elemental", "elementais"]
+    Human: ["humano", "humanos"]
+    Rogue: ["ladino", "ladinos"]
+    Cleric: ["clerigo", "clerigos"]
+    Shaman: ["xama", "xamas"]
+    Sliver: ["fractio", "fractios", "slivers"]
+    Pirate: ["pirata", "piratas"]
+    Bird: ["passaro", "passaros", "ave", "aves"]
+    Snake: ["cobra", "cobras", "serpente", "serpentes"]
+    Rat: ["rato", "ratos"]
+    Wolf: ["lobo", "lobos"]
+    Werewolf: ["lobisomem", "lobisomens"]
+    Sphinx: ["esfinge", "esfinges"]
+    Hydra: ["hidra", "hidras"]
+    Giant: ["gigante", "gigantes"]
+    Faerie: ["fada", "fadas"]
+    Dwarf: ["anao", "anoes"]
+    Insect: ["inseto", "insetos"]
+    Spider: ["aranha", "aranhas"]
+    Skeleton: ["esqueleto", "esqueletos"]
+    Horror: ["horror", "horrores"]
+    Construct: ["construto", "construtos"]
+    Treefolk: ["ents", "arvores"]
+    Frog: ["sapo", "sapos"]
+    Squirrel: ["esquilo", "esquilos"]
+    Fungus: ["fungo", "fungos"]
+    Ninja: ["ninja", "ninjas"]
+    Samurai: ["samurai", "samurais"]
+    Monk: ["monge", "monges"]
+    Artificer: ["artifice", "artifices"]
+    Druid: ["druida", "druidas"]
+    Assassin: ["assassino", "assassinos"]
+    Berserker: ["berserker", "berserkers"]
   plurals:
     Dwarf: Dwarves
     Elf: Elves
@@ -74,6 +125,7 @@ tribal:
 
 themes:
   tokens:
+    aliases: ["fichas", "ficha", "tokens", "token"]
     label: Fichas
     description: Cria fichas de criatura e se beneficia de ter fichas.
     provides:
@@ -89,6 +141,7 @@ themes:
       - text: 'for each (?:creature )?token you control'
 
   go_wide:
+    aliases: ["muitas criaturas", "exercito", "enxame", "go wide", "largo", "varias criaturas", "horda"]
     label: Muitas criaturas
     description: Ganha com o número de criaturas em campo (anthem, "para cada criatura").
     provides:
@@ -102,6 +155,7 @@ themes:
       - text: 'creatures you control get \+(?:x|\d+)/\+(?:x|\d+) and gain trample'
 
   aristocrats:
+    aliases: ["aristocratas", "aristocrats", "sacrificio", "sacrificar", "sacrificando", "mortes", "morrer", "morrem"]
     label: Aristocratas
     description: Sacrifica criaturas por valor e ganha quando criaturas morrem.
     provides:
@@ -115,6 +169,7 @@ themes:
       - text: 'whenever you sacrifice (?:a|another|one or more)'
 
   counters:
+    aliases: ["marcadores", "contadores", "counters", "+1/+1", "proliferar", "proliferate"]
     label: Marcadores +1/+1
     description: Coloca marcadores +1/+1 e ganha com eles (inclui proliferar).
     provides:
@@ -129,6 +184,7 @@ themes:
       - text: 'if (?:one or more )?\+1/\+1 counters would be put'
 
   blink:
+    aliases: ["blink", "flicker", "piscar", "entra no campo", "efeitos de entrada", "etb"]
     label: Blink
     description: Exila e devolve permanentes; criaturas com efeito ao entrar.
     provides:
@@ -139,6 +195,7 @@ themes:
         type: Creature
 
   landfall:
+    aliases: ["landfall", "aterragem", "terrenos entrando", "terrenos entram"]
     label: Landfall
     description: Ganha quando terrenos entram; põe terrenos extras no campo.
     provides:
@@ -151,6 +208,7 @@ themes:
       - text: 'whenever (?:a|one or more) lands? (?:you control )?enters?'
 
   lands:
+    aliases: ["terrenos importam", "lands matter", "muitos terrenos", "terrenos do cemiterio"]
     label: Terrenos importam
     description: Conta terrenos, joga terrenos do cemitério, sacrifica terrenos.
     provides:
@@ -163,6 +221,7 @@ themes:
       - text: 'play lands from your graveyard'
 
   spellslinger:
+    aliases: ["spellslinger", "magicas instantaneas", "instantaneas", "feiticos", "instants", "sorceries", "muitas magicas"]
     label: Mágicas instantâneas
     description: Instantâneas e feitiços, e quem ganha quando eles são conjurados.
     provides:
@@ -178,6 +237,7 @@ themes:
       - text: 'instant and sorcery spells you cast cost'
 
   graveyard:
+    aliases: ["cemiterio", "graveyard", "lixo"]
     label: Cemitério
     description: Enche o próprio cemitério e usa cartas de lá.
     provides:
@@ -199,6 +259,7 @@ themes:
       - text: 'for each (?:creature )?card in your graveyard'
 
   reanimator:
+    aliases: ["reanimator", "reanimacao", "reanimar", "reanimando", "ressuscitar", "reviver"]
     label: Reanimação
     description: Põe criaturas grandes no cemitério e as traz de volta ao campo.
     provides:
@@ -211,6 +272,7 @@ themes:
       - text: 'return (?:up to one )?target creature card from your graveyard to the battlefield'
 
   lifegain:
+    aliases: ["lifegain", "ganho de vida", "ganhar vida", "ganha vida", "ganhando vida", "cura"]
     label: Ganho de vida
     description: Ganha vida e se beneficia de ganhar vida.
     provides:
@@ -223,6 +285,7 @@ themes:
       - text: 'if you would gain life'
 
   artifacts:
+    aliases: ["artefatos", "artefato", "artifacts", "artifact"]
     label: Artefatos
     description: Artefatos e quem ganha com eles.
     provides:
@@ -238,6 +301,7 @@ themes:
       - text: 'artifact spells you cast cost'
 
   enchantments:
+    aliases: ["encantamentos", "encantamento", "enchantress", "enchantments"]
     label: Encantamentos
     description: Encantamentos e quem ganha com eles.
     provides:
@@ -250,6 +314,7 @@ themes:
       - text: 'for each enchantment you control'
 
   equipment:
+    aliases: ["equipamentos", "equipamento", "equipment", "espadas"]
     label: Equipamentos
     description: Equipamentos e criaturas que ganham com eles.
     provides:
@@ -263,6 +328,7 @@ themes:
       - text: 'attach (?:target|an|up to one) equipment'
 
   auras:
+    aliases: ["auras", "aura"]
     label: Auras
     description: Auras e criaturas que ganham com elas.
     provides:
@@ -275,6 +341,7 @@ themes:
       - text: 'enchanted by'
 
   voltron:
+    aliases: ["voltron", "dano de comandante", "commander damage", "comandante gigante"]
     label: Voltron
     description: Uma criatura (em geral o comandante) muito forte que vence pelo dano de comandante.
     provides:
@@ -290,6 +357,7 @@ themes:
         type: Creature
 
   combat:
+    aliases: ["combate", "atacando", "atacar", "ataca", "ataque", "agressivo", "aggro", "combat"]
     label: Combate
     description: Ataca muito; ganha quando criaturas atacam; dá evasão ou ímpeto ao time.
     provides:
@@ -305,6 +373,7 @@ themes:
       - keyword: Melee
 
   extra_combat:
+    aliases: ["combates extras", "combate extra", "fase de combate adicional", "extra combat"]
     label: Combates extras
     description: Fases de combate adicionais e quem ganha com cada ataque.
     provides:
@@ -314,6 +383,7 @@ themes:
       - text: 'whenever (?:CARDNAME|this creature|a creature you control|one or more creatures you control) attacks'
 
   treasure:
+    aliases: ["tesouros", "tesouro", "treasure", "treasures"]
     label: Tesouros
     description: Cria Tesouros e ganha com eles.
     provides:
@@ -324,6 +394,7 @@ themes:
       - text: 'Treasures? you control'
 
   draw_matters:
+    aliases: ["comprar cartas importa", "wheel", "rodas", "draw matters"]
     label: Comprar importa
     description: Ganha quando compra cartas; efeitos de wheel.
     provides:
@@ -335,6 +406,7 @@ themes:
       - text: 'whenever (?:an opponent|a player) draws'
 
   discard:
+    aliases: ["descarte", "descartar", "discard", "madness"]
     label: Descarte
     description: Descarta as próprias cartas e ganha com isso (madness, "sempre que descartar").
     provides:
@@ -346,6 +418,7 @@ themes:
       - text: 'whenever (?:a|one or more) (?:player|opponent)s? discards?'
 
   mill:
+    aliases: ["mill", "moer", "moendo", "trituracao"]
     label: Moer oponentes
     description: Põe cartas do grimório dos oponentes no cemitério e ganha com isso.
     provides:
@@ -356,6 +429,7 @@ themes:
       - text: 'whenever (?:an opponent|one or more opponents?) mills?'
 
   drain:
+    aliases: ["drain", "dreno", "drenar", "perder vida", "queimar oponentes", "dano direto", "burn"]
     label: Dreno
     description: Tira vida de todos os oponentes aos poucos e ganha quando eles perdem vida.
     provides:
@@ -367,6 +441,7 @@ themes:
       - text: 'whenever a source you control deals noncombat damage'
 
   planeswalkers:
+    aliases: ["planeswalkers", "planeswalker", "superfriends"]
     label: Planeswalkers
     description: Planeswalkers e quem os protege ou multiplica lealdade.
     provides:
@@ -378,6 +453,7 @@ themes:
       - text: '\bproliferate\b'
 
   vehicles:
+    aliases: ["veiculos", "veiculo", "vehicles"]
     label: Veículos
     description: Veículos e tripulantes.
     provides:
@@ -389,6 +465,7 @@ themes:
       - text: 'crews? (?:a|one or more) vehicles?'
 
   legends:
+    aliases: ["lendarias", "lendas", "historicas", "legends", "legendary"]
     label: Lendárias
     description: Permanentes lendárias e mágicas históricas.
     provides:
@@ -401,6 +478,7 @@ themes:
       - text: 'for each legendary'
 
   poison:
+    aliases: ["veneno", "infect", "toxico", "toxic", "poison"]
     label: Veneno
     description: Marcadores de veneno (infect, tóxico) e proliferar.
     provides:

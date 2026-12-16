@@ -1,0 +1,83 @@
+"""Monta o deck a partir dos parâmetros da CLI e grava `deck.txt` e `deck.md`."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from sqlalchemy.orm import Session
+
+from deckbuilder.builder.archetype import load_archetypes
+from deckbuilder.builder.explain import entries, render_markdown
+from deckbuilder.builder.intent import NameBook, parse_color_option, parse_idea
+from deckbuilder.builder.pipeline import Builder, BuildResult
+from deckbuilder.builder.spec import DeckSpec, ThemeWeight
+from deckbuilder.config import Settings
+from deckbuilder.enrich.ontology import Ontology, load_ontology
+from deckbuilder.enrich.service import load_tribes
+from deckbuilder.export import ligamagic
+from deckbuilder.index.embedder import Embedder
+from deckbuilder.rules.ruleset import active_ruleset
+
+
+@dataclass
+class Options:
+    """Opções da CLI; têm precedência sobre o que foi lido na ideia (R20)."""
+
+    commanders: list[str] = field(default_factory=list)
+    themes: list[str] = field(default_factory=list)
+    colors: str | None = None
+    bracket: int | None = None
+    include: list[str] = field(default_factory=list)
+    exclude: list[str] = field(default_factory=list)
+
+
+def make_spec(
+    session: Session,
+    idea: str,
+    options: Options,
+    ontology: Ontology,
+    embedder: Embedder | None,
+    default_bracket: int,
+) -> DeckSpec:
+    tribes = sorted(set(load_tribes(session, ontology).names.values()))
+    spec = parse_idea(idea, ontology, tribes, NameBook.load(session), embedder, default_bracket)
+    if options.commanders:
+        spec.commanders = list(options.commanders)
+    if options.themes:
+        known = set(ontology.themes) | {f"tribal:{tribe}" for tribe in tribes}
+        unknown = [theme for theme in options.themes if theme not in known]
+        if unknown:
+            raise ValueError(f"tema desconhecido: {', '.join(unknown)}")
+        spec.themes = [ThemeWeight(theme=theme) for theme in options.themes]
+    if options.colors:
+        spec.colors = parse_color_option(options.colors)
+    if options.bracket is not None:
+        spec.bracket = options.bracket
+    spec.include = list(dict.fromkeys([*spec.include, *options.include]))
+    spec.exclude = list(dict.fromkeys([*spec.exclude, *options.exclude]))
+    return spec
+
+
+def build_deck(
+    session: Session,
+    settings: Settings,
+    idea: str,
+    options: Options,
+    embedder: Embedder | None,
+    progress: Callable[[str], None] | None = None,
+) -> tuple[BuildResult, Ontology]:
+    ontology = load_ontology(settings.ontology_dir)
+    ruleset = active_ruleset(settings.rulesets_dir)
+    spec = make_spec(session, idea, options, ontology, embedder, ruleset.default_bracket)
+    builder = Builder(
+        session, ontology, load_archetypes(settings.archetypes_dir), ruleset, embedder, progress
+    )
+    return builder.build(spec), ontology
+
+
+def write_deck(result: BuildResult, ontology: Ontology, out: Path) -> tuple[Path, Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    text, markdown = out / "deck.txt", out / "deck.md"
+    ligamagic.write(entries(result), text)
+    markdown.write_text(render_markdown(result, ontology), encoding="utf-8", newline="\n")
+    return text, markdown

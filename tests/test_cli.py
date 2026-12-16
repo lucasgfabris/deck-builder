@@ -17,19 +17,6 @@ def test_version() -> None:
     assert result.output.strip() == __version__
 
 
-@pytest.mark.parametrize(
-    ("args", "stage"),
-    [
-        (["index"], 5),
-        (["build", "deck de guerreiros"], 7),
-    ],
-)
-def test_unimplemented_commands_fail_with_stage(args: list[str], stage: int) -> None:
-    result = runner.invoke(app, args)
-    assert result.exit_code == 1
-    assert f"etapa {stage}" in result.output
-
-
 WHEN = datetime(2026, 12, 15, 22, 1, tzinfo=UTC)
 
 

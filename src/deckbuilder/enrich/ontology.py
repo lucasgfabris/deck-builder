@@ -64,6 +64,7 @@ class Role(_Model):
     label: str
     description: str
     patterns: tuple[Pattern, ...]
+    aliases: tuple[str, ...] = ()
 
 
 class Theme(_Model):
@@ -71,6 +72,7 @@ class Theme(_Model):
     description: str
     provides: tuple[Pattern, ...] = ()
     consumes: tuple[Pattern, ...] = ()
+    aliases: tuple[str, ...] = ()
 
 
 class TribalRule(_Model):
@@ -78,6 +80,7 @@ class TribalRule(_Model):
 
     min_cards: int = 30
     plurals: dict[str, str] = Field(default_factory=dict)
+    aliases: dict[str, tuple[str, ...]] = Field(default_factory=dict)
 
 
 class RolesFile(_Model):

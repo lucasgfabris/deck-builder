@@ -34,6 +34,7 @@ oracle_tags:
 
 roles:
   ramp:
+    aliases: ["ramp", "aceleracao", "mana rapida"]
     label: Ramp
     description: >-
       Acelera a mana de forma duradoura: permanente que não é terreno e gera mana, terreno a
@@ -51,6 +52,7 @@ roles:
       - text: 'you may play (?:an|two) additional lands?'
 
   draw:
+    aliases: ["compra de cartas", "card draw", "comprar muitas cartas"]
     label: Compra
     description: >-
       Vantagem de cartas: compra duas ou mais, ou compra repetida, ou cartas extras do topo
@@ -65,6 +67,7 @@ roles:
       - text: 'exile the top (?:card|two cards|three cards|x cards)[^.]*\.[^.]*(?:you may (?:play|cast)|until)'
 
   removal:
+    aliases: ["remocao", "removal", "matar criaturas"]
     label: Remoção pontual
     description: >-
       Tira do jogo uma permanente do oponente por vez: destruir, exilar, devolver à mão,
@@ -82,6 +85,7 @@ roles:
       - text: '(?:each opponent|target (?:player|opponent)) sacrifices (?:a|an) (?:creature|nonland permanent|permanent|artifact|enchantment)'
 
   board_wipe:
+    aliases: ["board wipe", "limpeza de mesa", "varrida", "wrath"]
     label: Board wipe
     description: >-
       Remove várias permanentes de uma vez: destruir, exilar ou devolver todas, -X/-X ou dano
@@ -95,6 +99,7 @@ roles:
       - text: 'each (?:player|opponent) sacrifices (?:all|that many|(?:two|three|four|five|x) )'
 
   counterspell:
+    aliases: ["counterspell", "anular magicas", "counter de magica", "controle"]
     label: Anula
     description: Anula mágica ou habilidade.
     patterns:
@@ -102,6 +107,7 @@ roles:
       - text: '\bcounter (?:target|up to one target|that|each|all)[^.]*(?:spell|ability)'
 
   tutor:
+    aliases: ["tutor", "tutores", "buscar cartas"]
     label: Tutor
     description: >-
       Busca no grimório uma carta que não é terreno. Busca de terreno é ramp; carta que só busca
@@ -113,6 +119,7 @@ roles:
       - text: 'search your library for (?:a|an|any number of|any|up to (?:one|two|three|x)|two|three) (?!(?:basic |snow |nonbasic )?(?:lands?|forest|island|swamp|mountain|plains)\b)(?!card named)[^.]*cards?'
 
   protection:
+    aliases: ["protecao", "protection", "proteger"]
     label: Proteção
     description: >-
       Protege as próprias permanentes ou o jogador: dá hexproof, indestrutível, proteção,
@@ -129,6 +136,7 @@ roles:
       - text: 'you (?:have|gain) (?:hexproof|shroud|protection from)'
 
   recursion:
+    aliases: ["recursao", "recursion", "recuperar cartas"]
     label: Recursão
     description: >-
       Traz de volta do cemitério uma carta que não é ela mesma, para a mão ou para o campo
@@ -140,6 +148,7 @@ roles:
       - text: 'put (?:up to one )?(?:target|a|an)[^.]*cards? from (?:a|your|any) graveyard onto the battlefield'
 
   win_condition:
+    aliases: ["condicao de vitoria", "finalizador", "wincon", "alpha strike"]
     label: Condição de vitória
     description: >-
       Encerra o jogo por si ou quase: vitória alternativa, oponente perde o jogo, dreno ou dano
