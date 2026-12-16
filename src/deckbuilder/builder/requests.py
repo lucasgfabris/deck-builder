@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from deckbuilder.builder.candidates import Candidate
 from deckbuilder.enrich.extractor import EQUIP, GRANT, HAS, TEAM
-from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, TRIBAL
+from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, TAG, TRIBAL
 
 TRIBAL_KIND = "tribal"
 KEYWORD_KIND = "keyword"
@@ -38,6 +38,13 @@ class Request:
     @property
     def keyword(self) -> str:
         return self.theme.removeprefix(KEYWORD).removesuffix(SOURCES)
+
+
+def in_theme(card: Candidate, theme: str) -> bool:
+    """Fornece ou consome o tema; um tema `tag:` vale pela Oracle Tag da carta."""
+    if theme.startswith(TAG):
+        return theme.removeprefix(TAG) in card.card.tags
+    return theme in card.themes.provides | card.themes.consumes
 
 
 def kind_of(theme: str) -> str:
@@ -73,7 +80,7 @@ def category(card: Candidate, request: Request) -> str | None:
             return "tribal" if tribal else None
         return "tribal" if request.theme in provides | consumes else None
     if request.kind == THEME_KIND:
-        return "tema" if request.theme in provides | consumes else None
+        return "tema" if in_theme(card, request.theme) else None
     keyword = request.keyword
     if request.kind == SOURCES_KIND:
         found = category(card, Request(f"{KEYWORD}{keyword}", KEYWORD_KIND, 0, request.subject))

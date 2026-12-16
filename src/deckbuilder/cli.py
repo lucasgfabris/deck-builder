@@ -210,11 +210,20 @@ def build(
         typer.echo(f"  aviso: {warning}", err=True)
 
     ask = out is None and not salvar and _interactive()
-    if salvar or (ask and typer.confirm("Salvar na Área de Trabalho?", default=False, err=True)):
+    if salvar or (ask and _confirm("Salvar na Área de Trabalho?")):
         out = out or deck_folder(desktop_dir(), [card.name for card in result.commanders])
     if out is not None:
         text, markdown = write_deck(result, ontology, out)
         typer.echo(f"Gravado em {text} e {markdown}.", err=True)
+
+
+def _confirm(question: str) -> bool:
+    """Sem resposta (entrada fechada, Ctrl+C) vale como não."""
+    try:
+        return typer.confirm(question, default=False, err=True)
+    except (typer.Abort, EOFError):
+        typer.echo("", err=True)
+        return False
 
 
 def _interactive() -> bool:

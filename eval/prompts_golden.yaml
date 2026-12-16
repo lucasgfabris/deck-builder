@@ -108,3 +108,20 @@ prompts:
   - id: shapeshifter-clones
     idea: tribal de shapeshifter com foco em copiar as criaturas
     expect: {themes: [tribal:Shapeshifter, clones], coverage: true}
+
+  # Estratégias comuns de Commander que entraram pelas Oracle Tags do Scryfall.
+  - id: roubo
+    idea: deck de roubar criaturas dos oponentes
+    expect: {themes: [theft], coverage: true}
+
+  - id: storm
+    idea: storm deck
+    expect: {themes: [storm], coverage: true}
+
+  - id: goblins-goad
+    idea: goblins que provocam os oponentes
+    expect: {themes: [tribal:Goblin, goad], coverage: true}
+
+  - id: tag-enrage
+    idea: dinosaurs with enrage
+    expect: {themes: [tribal:Dinosaur, tag:enrage], coverage: true}

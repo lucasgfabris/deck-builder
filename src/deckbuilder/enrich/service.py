@@ -109,6 +109,7 @@ def load_views(session: Session, oracle_ids: list[uuid.UUID] | None = None) -> l
             ),
             types=frozenset(types[row.oracle_id]["type"]),
             subtypes=frozenset(types[row.oracle_id]["sub"]),
+            supertypes=frozenset(types[row.oracle_id]["super"]),
             keywords=frozenset(keywords[row.oracle_id]),
             tags=tags[row.oracle_id],
             power=power.get(row.oracle_id),

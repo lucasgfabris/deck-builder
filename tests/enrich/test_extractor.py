@@ -86,3 +86,19 @@ def test_tribal_provides_and_consumes() -> None:
     found = features(maker)
     assert ("tribal:Zombie", PROVIDES, RULES) in found
     assert ("tribal:Zombie", CONSUMES, RULES) not in found
+
+
+def test_supertype_pattern_marks_snow_permanents() -> None:
+    assert ("snow", PROVIDES, RULES) in features(view("", "Land", supertypes=frozenset({"Snow"})))
+    assert ("snow", PROVIDES, RULES) not in features(view("", "Land"))
+
+
+def test_power_patterns_split_big_and_small_creatures() -> None:
+    big = features(view("", power="6"))
+    small = features(view("", power="1"))
+    star = features(view("", power="*"))
+    assert ("big_creatures", PROVIDES, RULES) in big
+    assert ("small_creatures", PROVIDES, RULES) not in big
+    assert ("small_creatures", PROVIDES, RULES) in small
+    assert ("big_creatures", PROVIDES, RULES) not in small | star
+    assert ("big_creatures", PROVIDES, RULES) not in features(view("", "Artifact", power="6"))

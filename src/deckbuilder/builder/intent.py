@@ -5,14 +5,14 @@ Sem nenhum tema reconhecido, o deck se monta em volta do comandante."""
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from deckbuilder.builder.spec import DeckSpec, ThemeWeight
-from deckbuilder.db.models import Card, CardFace
+from deckbuilder.db.models import Card, CardFace, CardTag, Tag
 from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, Ontology
 from deckbuilder.enrich.service import pool_filter
 from deckbuilder.normalize.colors import COLOR_BITS, to_mask
@@ -38,6 +38,10 @@ _BRACKET = re.compile(r"\b(?:bracket|nivel)\s*(\d)\b")
 _QUOTED = re.compile(r"[\"“]([^\"”]+)[\"”]")
 _TOKEN = re.compile(r"[\w'+/-]+|,")
 MAX_NAME_WORDS = 8
+MIN_TAG_CARDS = 15
+TAG = "tag:"
+# Tags de ciclo de coleção, de ódio e de errata não descrevem estratégia.
+_TAG_NOISE = ("cycle-", "hate-", "type-errata", "keyword-errata", "breaks-", "art-", "flavor-")
 
 
 def fold(text: str) -> str:
@@ -199,6 +203,8 @@ def vocabulary_terms(ontology: Ontology, tribes: Sequence[str]) -> dict[str, str
 _FILLER = frozenset(
     [
         "deck",
+        "usar",
+        "usando",
         "decks",
         "com",
         "sem",
@@ -291,6 +297,29 @@ _FILLER = frozenset(
 )
 
 
+# Infinitivo → formas comuns: "provocar" → provoca, provocam, provocando, provocou...
+_VERB_ENDINGS = {
+    "ar": ("a", "am", "ando", "ou", "aram", "e", "em"),
+    "er": ("e", "em", "endo", "eu", "eram"),
+    "ir": ("e", "em", "indo", "iu", "iram"),
+}
+_MIN_STEM = 3
+
+
+def with_verb_forms(terms: Mapping[str, str]) -> dict[str, str]:
+    """Junta as formas conjugadas do verbo que abre cada termo; um termo que já existe ganha."""
+    extra: dict[str, str] = {}
+    for term, key in terms.items():
+        first, _, tail = term.partition(" ")
+        stem, ending = first[:-2], first[-2:]
+        if ending not in _VERB_ENDINGS or len(stem) < _MIN_STEM or not stem.isalpha():
+            continue
+        for suffix in _VERB_ENDINGS[ending]:
+            form = f"{stem}{suffix} {tail}".strip()
+            extra.setdefault(form, key)
+    return {**extra, **terms}
+
+
 def unrecognized(text: str, terms: dict[str, str]) -> list[str]:
     """Palavras de 4 letras ou mais que não casaram com nada nem são de ligação."""
     rest = text
@@ -318,14 +347,49 @@ def match_terms(text: str, terms: dict[str, str]) -> tuple[list[str], list[str]]
     return wanted, unwanted
 
 
+def match_tags(words: Sequence[str], tag_terms: Mapping[str, str]) -> list[tuple[str, str]]:
+    """Pares de palavras seguidas primeiro ("sacrifice outlet"), depois palavras soltas."""
+    found: list[tuple[str, str]] = []
+    used: set[int] = set()
+    for size in (2, 1):
+        for start in range(len(words) - size + 1):
+            span = range(start, start + size)
+            if used & set(span):
+                continue
+            term = " ".join(words[start : start + size])
+            if slug := tag_terms.get(term):
+                found.append((term, slug))
+                used |= set(span)
+    return found
+
+
+def load_tag_terms(session: Session, minimum: int = MIN_TAG_CARDS) -> dict[str, str]:
+    """Oracle Tags com pelo menos `minimum` cartas no pool: "sacrifice outlet" → slug."""
+    rows = session.execute(
+        select(Tag.slug)
+        .join(CardTag, CardTag.tag_id == Tag.id)
+        .join(Card, Card.oracle_id == CardTag.oracle_id)
+        .where(Tag.type == "oracle", *pool_filter())
+        .group_by(Tag.slug)
+        .having(func.count() >= minimum)
+    ).scalars()
+    terms: dict[str, str] = {}
+    for slug in sorted(rows):
+        if slug.startswith(_TAG_NOISE):
+            continue
+        terms.setdefault(slug.replace("-", " "), slug)
+    return terms
+
+
 def parse_idea(
     idea: str,
     ontology: Ontology,
     tribes: Sequence[str],
     book: NameBook,
     default_bracket: int = 3,
+    tag_terms: Mapping[str, str] | None = None,
 ) -> DeckSpec:
-    terms = vocabulary_terms(ontology, tribes)
+    terms = with_verb_forms(vocabulary_terms(ontology, tribes))
     mentions, rest = find_names(idea, book, set(terms) | set(GUILDS) | set(COLOR_WORDS))
     spec = DeckSpec(idea=idea, bracket=default_bracket, colors=parse_colors(rest))
 
@@ -350,7 +414,16 @@ def parse_idea(
     # "tribal de elfos": a tribo citada já resolve o "tribal".
     if any(t.theme.startswith("tribal:") and t.theme != ANY_TRIBE for t in spec.themes):
         spec.themes = [t for t in spec.themes if t.theme != ANY_TRIBE]
-    if leftover := unrecognized(rest, terms):
+    leftover = unrecognized(rest, terms)
+    if tag_terms and leftover:
+        # Rede de segurança: termo em inglês que é nome de uma Oracle Tag vira tema na hora.
+        tag_hits = match_tags(leftover, tag_terms)
+        for word, slug in tag_hits:
+            spec.themes.append(ThemeWeight(theme=f"{TAG}{slug}"))
+            spec.notes.append(f"'{word}' não é tema da ontologia; usada a tag do Scryfall {slug}.")
+        used = {part for word, _ in tag_hits for part in word.split()}
+        leftover = [word for word in leftover if word not in used]
+    if leftover:
         spec.notes.append(f"Não reconhecido na ideia (ignorado): {', '.join(leftover)}.")
 
     if not spec.themes:

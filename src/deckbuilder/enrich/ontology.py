@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 TRIBAL = "tribal:"
 ANY_TRIBE = "tribal:*"  # "tribal" sem tribo: vale a do comandante
 KEYWORD = "keyword:"
+TAG = "tag:"  # tema montado na hora a partir de uma Oracle Tag (intent.match_tags)
 
 
 class OntologyError(ValueError):
@@ -45,16 +46,20 @@ class Pattern(_Model):
     type: str | None = None
     not_type: str | None = None
     subtype: str | None = None
+    supertype: str | None = None  # Snow, Legendary...
     max_power: int | None = None  # criatura com poder numérico até este valor
+    min_power: int | None = None  # criatura com poder numérico a partir deste valor
     tag: str | None = None
     exclude_tags: tuple[str, ...] = ()
     strength: Literal["weak", "median", "strong", "very_strong"] = "median"
 
     @model_validator(mode="after")
     def _has_condition(self) -> "Pattern":
-        conditions = (self.text, self.keyword, self.type, self.subtype, self.tag)
-        if not any(conditions) and self.max_power is None:
-            raise ValueError("padrão sem condição (text, keyword, type, subtype, max_power ou tag)")
+        conditions = (self.text, self.keyword, self.type, self.subtype, self.supertype, self.tag)
+        if not any(conditions) and self.max_power is None and self.min_power is None:
+            raise ValueError(
+                "padrão sem condição (text, keyword, type, subtype, supertype, poder ou tag)"
+            )
         return self
 
     @cached_property
@@ -117,6 +122,8 @@ class Ontology(_Model):
             return "tribal (tribo do comandante)"
         if theme.startswith(TRIBAL):
             return f"tribal de {theme.removeprefix(TRIBAL)}"
+        if theme.startswith(TAG):
+            return f"{theme.removeprefix(TAG)} (tag do Scryfall)"
         if theme.endswith("#fontes"):
             base = self.theme_label(theme.removesuffix("#fontes"))
             return f"{base}: fontes que dão a outras criaturas"

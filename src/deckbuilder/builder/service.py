@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from deckbuilder.builder.archetype import load_archetypes
 from deckbuilder.builder.explain import entries, render_markdown
-from deckbuilder.builder.intent import NameBook, parse_color_option, parse_idea
+from deckbuilder.builder.intent import NameBook, load_tag_terms, parse_color_option, parse_idea
 from deckbuilder.builder.pipeline import Builder, BuildResult
 from deckbuilder.builder.spec import DeckSpec, ThemeWeight
 from deckbuilder.config import Settings
@@ -38,7 +38,8 @@ def make_spec(
     default_bracket: int,
 ) -> DeckSpec:
     tribes = sorted(set(load_tribes(session, ontology).names.values()))
-    spec = parse_idea(idea, ontology, tribes, NameBook.load(session), default_bracket)
+    tag_terms = load_tag_terms(session)
+    spec = parse_idea(idea, ontology, tribes, NameBook.load(session), default_bracket, tag_terms)
     if options.commanders:
         spec.commanders = list(options.commanders)
     if options.themes:
@@ -47,6 +48,7 @@ def make_spec(
             | {f"tribal:{tribe}" for tribe in tribes}
             | {f"keyword:{name}" for name in ontology.keywords}
             | {"tribal:*"}
+            | {f"tag:{slug}" for slug in tag_terms.values()}
         )
         unknown = [theme for theme in options.themes if theme not in known]
         if unknown:

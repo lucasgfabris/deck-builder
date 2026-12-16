@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from deckbuilder.builder.candidates import Candidate
 from deckbuilder.builder.requests import SOURCES_KIND, Request, serves
-from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, TRIBAL
+from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, TAG, TRIBAL
 
 ALTERNATIVES = 3
 MASKS = 32
@@ -30,6 +30,8 @@ def theme_fit(card: Candidate, theme: str) -> float:
             (1.0 if t in consumes else 0.5 for t in provides | consumes if t.startswith(TRIBAL)),
             default=0.0,
         )
+    if theme.startswith(TAG):
+        return 1.0 if theme.removeprefix(TAG) in card.card.tags else 0.0
     if theme.startswith(KEYWORD):
         name = theme.removeprefix(KEYWORD)
         if any(t.startswith(f"grant:{name}:") for t in provides) or theme in consumes:

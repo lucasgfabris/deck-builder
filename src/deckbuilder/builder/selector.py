@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from deckbuilder.builder.archetype import Weights
 from deckbuilder.builder.candidates import Candidate
 from deckbuilder.builder.requests import KEYWORD_KIND, Request, serves, value
+from deckbuilder.enrich.ontology import TAG
 from deckbuilder.rules import brackets
 from deckbuilder.rules.ruleset import Ruleset
 from deckbuilder.synergy.combos import ComboInfo
@@ -129,6 +130,9 @@ class Selector:
         for theme, weight in self.context.themes.items():
             if theme in self._scoped:
                 total += weight * min(self.value(card, theme), 1.2)
+                continue
+            if theme.startswith(TAG):
+                total += weight * (theme.removeprefix(TAG) in card.card.tags)
                 continue
             consumes = theme in card.themes.consumes
             provides = theme in card.themes.provides

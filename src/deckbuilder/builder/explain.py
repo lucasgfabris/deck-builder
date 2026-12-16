@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from deckbuilder.builder.candidates import Candidate
 from deckbuilder.builder.pipeline import BuildResult
-from deckbuilder.builder.requests import SOURCES
+from deckbuilder.builder.requests import SOURCES, in_theme
 from deckbuilder.enrich.ontology import KEYWORD, Ontology
 from deckbuilder.export.grouping import DeckEntry, grouped
 from deckbuilder.normalize.colors import from_mask
@@ -68,11 +68,7 @@ class Explainer:
         if roles:
             parts.append(", ".join(self.role_label(role) for role in roles))
         themes = sorted(
-            (
-                theme
-                for theme in result.themes
-                if theme in card.themes.provides | card.themes.consumes
-            ),
+            (theme for theme in result.themes if in_theme(card, theme)),
             key=lambda theme: (-result.themes[theme], theme),
         )
         scoped = {

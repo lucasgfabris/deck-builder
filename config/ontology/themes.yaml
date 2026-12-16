@@ -31,6 +31,68 @@ oracle_tags:
   copy-creature: 7a6f7b6d-45b1-423f-97a7-4d083ea47ea0
   clone: 8873d737-51bf-416b-8124-9db521e00541
   copy-token: 47422815-58c3-40d4-a38e-3b7fcb10ef65
+  theft-creature: d1bd9028-e5d5-42e2-9409-7e59dec6d739
+  theft-cast: becfa65d-ff1c-4629-8374-d63fd3ac2886
+  theft-mass: 40e0c55d-dba6-4b8c-80eb-b86065b16884
+  theft-permanent: 9eb8eaa8-5821-4a40-b49e-f3fe2c1b390a
+  theft-artifact: d656653a-1d28-42ec-91ed-7301058cd9b0
+  threaten: 5befdcad-c325-4c57-8e69-bf90a3fe19a8
+  synergy-theft: 1489d53a-bd7d-4cf0-b4b2-9dcc956a19f9
+  tax-attack: c251e9e5-b448-4d82-88e0-9790fa66b654
+  cast-tax: ad4c8156-1a70-4da1-93b6-f59ddd86be8c
+  pillowfort: 0387216a-0e23-47fb-a71d-7029f36dbf4e
+  fog: a99e6bbe-59cc-41a0-96a9-2b462e673c89
+  pseudo-fog: 92c990fa-2b50-4f04-a95e-ad8b62284d7e
+  synergy-goad: 7835bf0a-3fa6-449b-8adf-d4a68cb027d7
+  synergy-vote: 893bd48c-b2f3-43f1-9acd-6d22731c208a
+  group-hug: a07140be-dadf-4c3b-a68a-3e885028aed1
+  selective-group-hug: 84d4490e-341b-40fe-893e-e98e80f25b89
+  storm-count-matters: 64f47d4e-d956-4c86-aba2-a2af94401d74
+  gives-storm: 0c0b2a6b-a5d3-4f73-ab9c-83af951a7a74
+  storm-like: 09606a67-4fc0-494f-a46d-f09cb7c0ce56
+  gives-cascade: a9e54ad1-076b-4a02-ad34-4e520ef95248
+  synergy-cascade: 9b942e73-cdc5-4a54-96fb-09973b0dd56d
+  wheel-one-sided: 0fc760b5-e310-4c1f-b7b5-e58d1fb785bc
+  wheel-symmetrical: e12b58cc-b167-44bc-ac7b-f5e3cb8d041c
+  miniwheel: 922dd00f-9ae1-454d-ac77-9a226f85fe83
+  extra-turn: 03b17ebf-f5d3-4063-bfd4-1ae156a16a8f
+  burn-player: 081ebf89-e53b-47ff-88e8-1535068212b0
+  pinger: a96e7ee2-d411-435f-978f-0f50e1ce7a16
+  x-cost-matters: b07eca24-b8eb-419e-8673-03978cad6afb
+  energy-generator: eeee4e98-b0c7-40ed-8d6d-5ebb2958ac15
+  counter-fuel-energy: 0c50f595-a5c0-4e71-b90c-ea45298907af
+  ninjutsu: 9b996630-54d5-4ae5-b347-10a942069a76
+  unblocked-trigger: 30f16020-bf85-4def-94e3-9459e9e77c27
+  synergy-ninjutsu: 38b8e8a0-9bfd-4eaa-ba20-b34bfbe89d08
+  synergy-mutate: e38b4927-c5b1-4872-a80b-717f204ebab4
+  face-down: f198f74a-6baa-4931-9eec-89328559289f
+  synergy-face-down: dc478b8b-904a-478f-bdc4-2f3c333083d6
+  synergy-cycling: 3261c6cb-d8ca-46f3-8a33-03945d8acfee
+  gives-flashback: d0158909-dbe1-4682-99c0-72be8d5aff89
+  synergy-flashback: f14fb3d1-5f80-49fa-a405-0e7e1d6f8188
+  synergy-saga: c7f36c83-e658-4be2-b0ef-08ac4b55fb0e
+  synergy-snow: 971e4a9c-e50a-431f-b17a-d0fbb1f5943a
+  monarch-matters: 8d64594f-c58b-47cb-990d-7fa70d2a587a
+  take-the-initiative: f3cdad26-6def-42eb-80c7-1f15f130b111
+  synergy-initiative: c02be281-626d-45f9-98c0-fc010ae158f9
+  repeatable-food: 0af07422-bc02-4310-9224-a163cab76635
+  synergy-food: e2e92f5c-f5e3-4649-9db3-829be4f3fe18
+  repeatable-clues: 77f8c103-b6fb-4f74-9048-51ca6f6ccfc0
+  synergy-clue: a019602c-7853-4f01-a0c6-18a2526b336e
+  power-matters: c8d56e5f-ca69-4ab2-8e5b-34accb5d61d7
+  ferocious: f21a7a5b-6c7f-4aaa-aeaa-b06660647074
+  toughness-matters: 86a7481b-5686-4ec0-b8c4-023c73bb8dc4
+  synergy-defender: 0b957ebc-905e-49cd-9c0a-4ec6a30681be
+  synergy-1-1: 3cedb165-a457-47a6-9b4e-bd62fda9ee9d
+  repeatable-proliferate: b7cfc923-3a15-4168-876b-525ce37850c5
+  pseudo-proliferate: ec4a8749-9056-4b09-91e3-7595ba1ad111
+  repeatable-impulse: 12cc0718-e08e-485c-85ee-3331f688fd54
+  impulse: c05235dd-282d-4799-95a8-44e8b0bd2d30
+  synergy-kicker: c84c9bfe-af29-4737-b6de-56ca4eeb5c49
+  coin-flip: 286edc99-2b19-4a90-8c82-12a6c32f180d
+  synergy-dice: fe4a0b53-9d93-4cae-8ec4-fbe31ee3c743
+  coin-flips-matter: 95b9ba0a-6774-47cc-8de8-8eaabb61034f
+  synergy-curse: 5a325428-d963-40a5-93d0-7e47ff63b28a
   mill-opponent: 514b336c-7e68-465e-874f-e3de89dbbb53
   mill-self: bcae5f6a-f68b-4217-8f6c-0b4d31abd045
   discard-outlet: 2af2712e-6228-4559-836f-3cdb65db1242
@@ -145,6 +207,7 @@ keywords:
   Hexproof: ["resistencia a magia", "hexproof"]
   Indestructible: ["indestrutivel", "indestrutiveis"]
   Ward: ["protecao ward", "ward"]
+  Flash: ["lampejo"]
 
 themes:
   tokens:
@@ -192,7 +255,7 @@ themes:
       - text: 'whenever you sacrifice (?:a|another|one or more)'
 
   counters:
-    aliases: ["marcadores", "contadores", "counters", "+1/+1", "proliferar", "proliferate"]
+    aliases: ["marcadores", "contadores", "counters", "+1/+1"]
     label: Marcadores +1/+1
     description: Coloca marcadores +1/+1 e ganha com eles (inclui proliferar).
     provides:
@@ -431,7 +494,7 @@ themes:
       - text: 'Treasures? you control'
 
   draw_matters:
-    aliases: ["comprar cartas importa", "wheel", "rodas", "draw matters"]
+    aliases: ["comprar cartas importa", "draw matters"]
     label: Comprar importa
     description: Ganha quando compra cartas; efeitos de wheel.
     provides:
@@ -443,7 +506,7 @@ themes:
       - text: 'whenever (?:an opponent|a player) draws'
 
   discard:
-    aliases: ["descarte", "descartar", "discard", "madness"]
+    aliases: ["descarte", "descartar", "discard"]
     label: Descarte
     description: Descarta as próprias cartas e ganha com isso (madness, "sempre que descartar").
     provides:
@@ -466,7 +529,7 @@ themes:
       - text: 'whenever (?:an opponent|one or more opponents?) mills?'
 
   drain:
-    aliases: ["drain", "dreno", "drenar", "drenando", "drenagem", "perder vida", "queimar oponentes", "dano direto", "burn"]
+    aliases: ["drain", "dreno", "drenar", "drenando", "drenagem", "perder vida", "queimar oponentes"]
     label: Dreno
     description: Tira vida de todos os oponentes aos poucos e ganha quando eles perdem vida.
     provides:
@@ -538,3 +601,402 @@ themes:
     consumes:
       - text: '\bpower (?:2|two|1|one) or less\b'
       - text: '\bpower or toughness (?:2|1) or less\b'
+
+  # --- Estratégias comuns de Commander (a partir das Oracle Tags do Scryfall) ---
+
+  theft:
+    aliases: ["roubar", "roubo", "roubar criaturas", "roubar cartas", "pegar o controle", "tomar o controle", "controlar criaturas do oponente", "steal", "stealing", "theft", "control magic"]
+    label: Roubo
+    description: Toma o controle de permanentes e conjura mágicas dos oponentes.
+    provides:
+      - tag: theft-creature
+      - tag: theft-cast
+      - tag: theft-mass
+      - tag: theft-permanent
+      - tag: theft-artifact
+      - tag: threaten
+      - text: '\bgain control of (?:target|each|all|up to)'
+    consumes:
+      - tag: synergy-theft
+      - text: "\\byou control but don't own\\b"
+
+  stax:
+    aliases: ["stax", "travar", "trava", "travar a mesa", "prisao", "lock", "taxar", "taxas", "hatebears", "hate bears"]
+    label: Stax
+    description: Taxa e trava os oponentes (custos extras, permanentes que não desviram, limites de jogada).
+    provides:
+      - tag: cast-tax
+      - text: "\\bspells? (?:your opponents cast|cast by your opponents)[^.]* cost \\{\\d\\} more"
+      - text: "\\b(?:permanents|creatures|lands|artifacts)[^.]* don't untap during their controllers' untap steps"
+      - text: "\\beach player can't cast more than one spell each turn"
+      - text: "\\byour opponents can't (?:cast|search|draw|gain)"
+    consumes:
+      - text: "\\bfor each (?:tapped|untapped) (?:permanent|creature|land) your opponents control"
+
+  pillowfort:
+    aliases: ["pillow fort", "pillowfort", "defensivo", "nao ser atacado", "nao ser atacada", "fog", "fogs", "neblina"]
+    label: Pillow fort
+    description: Impede ou taxa ataques contra você e previne dano de combate.
+    provides:
+      - tag: pillowfort
+      - tag: tax-attack
+      - tag: fog
+      - tag: pseudo-fog
+      - text: "\\bcreatures can't attack you\\b"
+    consumes:
+      - text: "\\bif no creatures attacked you\\b"
+
+  goad:
+    aliases: ["goad", "provocar", "provocacao", "forcar ataques", "forcar ataque", "politica", "politics", "votar", "votacao", "voting"]
+    label: Provocação e política
+    description: Força criaturas dos oponentes a atacar uns aos outros; votos e acordos.
+    provides:
+      - keyword: Goad
+      - text: '\bgoads?\b'
+      - text: '\battacks? each combat if able\b'
+      - text: '\bwill of the council\b|\bcouncil''s dilemma\b'
+    consumes:
+      - tag: synergy-goad
+      - tag: synergy-vote
+      - text: '\bgoaded\b'
+
+  group_hug:
+    aliases: ["group hug", "abraco coletivo", "abraco em grupo", "ajudar todos", "ajudar os oponentes", "presentear"]
+    label: Group hug
+    description: Dá cartas, mana e recursos a todos os jogadores.
+    provides:
+      - tag: group-hug
+      - tag: selective-group-hug
+      - text: '\beach player (?:draws|may draw|adds|may put a land)'
+    consumes:
+      - text: '\bwhenever an opponent draws a card\b'
+
+  storm:
+    aliases: ["storm", "tempestade", "contagem de magicas", "muitas magicas no turno"]
+    label: Storm
+    description: Conjura muitas mágicas num turno e ganha com a contagem (storm e afins).
+    provides:
+      - keyword: Storm
+      - tag: gives-storm
+      - tag: storm-like
+    consumes:
+      - tag: storm-count-matters
+      - text: '\bfor each (?:other )?spell (?:cast before it|you(?:''ve)? cast) this turn\b'
+
+  cascade:
+    aliases: ["cascade", "cascata", "cascatear", "discover", "descobrir"]
+    label: Cascata
+    description: Cascade e discover, que conjuram mágicas de graça do grimório.
+    provides:
+      - keyword: Cascade
+      - keyword: Discover
+      - tag: gives-cascade
+    consumes:
+      - tag: synergy-cascade
+      - text: '\bwhenever you cast your first spell each turn\b'
+
+  wheels:
+    aliases: ["wheel", "wheels", "roda", "rodas", "girar a mao", "descartar a mao e comprar", "reabastecer a mao"]
+    label: Wheels
+    description: Todos descartam a mão e compram de novo; e quem ganha com isso.
+    provides:
+      - tag: wheel-one-sided
+      - tag: wheel-symmetrical
+      - tag: miniwheel
+      - text: '\beach player discards (?:their|his or her) hand,? then draws\b'
+    consumes:
+      - text: '\bwhenever an opponent draws a card\b'
+      - text: '\bwhenever a player draws a card\b'
+
+  extra_turns:
+    aliases: ["turnos extras", "turno extra", "mais turnos", "extra turns", "extra turn", "time walk"]
+    label: Turnos extras
+    description: Mágicas e efeitos que dão turnos adicionais.
+    provides:
+      - tag: extra-turn
+      - text: '\btake an extra turn after this one\b'
+    consumes:
+      - text: '\bwhenever you take an extra turn\b'
+
+  burn:
+    aliases: ["burn", "dano direto", "queimar", "queima", "pingers", "pinger", "dano aos oponentes", "direct damage"]
+    label: Dano direto
+    description: Causa dano direto aos oponentes, de uma vez ou aos poucos.
+    provides:
+      - tag: burn-player
+      - tag: pinger
+      - text: '\bdeals? \d+ damage to each opponent\b'
+    consumes:
+      - text: '\bif a source you control would deal (?:noncombat )?damage\b'
+      - text: '\bwhenever a source you control deals noncombat damage\b'
+
+  x_spells:
+    aliases: ["magicas x", "magicas de x", "magicas de custo x", "custo x", "x spells", "x costs", "big x"]
+    label: Mágicas de X
+    description: Mágicas com X no custo e quem as deixa maiores.
+    provides:
+      - text: '\bX (?:damage|target|\+1/\+1 counters|cards|life|tokens)\b'
+    consumes:
+      - tag: x-cost-matters
+      - text: '\bwith \{?X\}? in (?:its|their) mana costs?\b'
+
+  energy:
+    aliases: ["energia", "energy", "marcadores de energia"]
+    label: Energia
+    description: Gera e gasta marcadores de energia ({E}).
+    provides:
+      - tag: energy-generator
+      - text: '\byou get \{E\}'
+    consumes:
+      - tag: counter-fuel-energy
+      - text: '\bpay \{E\}'
+
+  ninjutsu:
+    aliases: ["ninjutsu", "nao bloqueadas", "nao bloqueado", "unblockable", "unblocked"]
+    label: Ninjutsu
+    description: Criaturas que passam sem bloqueio e quem troca de lugar com elas (ninjutsu).
+    provides:
+      - text: "\\bcan't be blocked\\b"
+        type: Creature
+    consumes:
+      - keyword: Ninjutsu
+      - tag: ninjutsu
+      - tag: unblocked-trigger
+      - tag: synergy-ninjutsu
+
+  mutate:
+    aliases: ["mutate", "mutar", "mutacao", "mutacoes"]
+    label: Mutate
+    description: Criaturas com mutate e quem ganha quando elas mutam.
+    provides:
+      - keyword: Mutate
+    consumes:
+      - tag: synergy-mutate
+      - text: '\bwhenever this creature mutates\b'
+
+  face_down:
+    aliases: ["morph", "transfigurar", "manifestar", "manifest", "disfarce", "disguise", "cloak", "viradas para baixo", "virada para baixo", "face down", "face-down"]
+    label: Viradas para baixo
+    description: Morph, manifest, disguise e cloak; criaturas viradas para baixo e quem ganha com elas.
+    provides:
+      - keyword: Morph
+      - keyword: Megamorph
+      - keyword: Disguise
+      - keyword: Manifest
+      - keyword: Cloak
+      - tag: face-down
+    consumes:
+      - tag: synergy-face-down
+      - text: '\bface-down creatures? you control\b'
+      - text: '\bwhenever a (?:permanent|creature) you control is turned face up\b'
+
+  cycling:
+    aliases: ["cycling", "reciclagem", "reciclar", "ciclar"]
+    label: Reciclagem
+    description: Cartas com cycling e quem ganha quando você recicla.
+    provides:
+      - keyword: Cycling
+      - keyword: Typecycling
+      - keyword: Basic landcycling
+    consumes:
+      - tag: synergy-cycling
+      - text: '\bwhenever you cycle\b'
+
+  flashback:
+    aliases: ["flashback", "recapitular", "conjurar do cemiterio", "jogar do cemiterio", "jump-start", "escape"]
+    label: Conjurar do cemitério
+    description: Flashback, escape e afins; e quem dá essa habilidade.
+    provides:
+      - keyword: Flashback
+      - keyword: Jump-start
+      - keyword: Escape
+      - keyword: Retrace
+      - tag: gives-flashback
+    consumes:
+      - tag: synergy-flashback
+      - text: '\bwhenever you cast a spell from your graveyard\b'
+
+  madness:
+    aliases: ["madness", "loucura"]
+    label: Loucura
+    description: Cartas com madness e os descartes que as conjuram.
+    provides:
+      - tag: discard-outlet
+    consumes:
+      - keyword: Madness
+
+  sagas:
+    aliases: ["sagas", "saga"]
+    label: Sagas
+    description: Sagas e quem ganha com marcadores de conhecimento.
+    provides:
+      - subtype: Saga
+    consumes:
+      - tag: synergy-saga
+      - text: '\blore counters?\b'
+
+  snow:
+    aliases: ["neve", "snow", "permanentes de neve"]
+    label: Neve
+    description: Permanentes de neve e quem usa mana de neve.
+    provides:
+      - supertype: Snow
+    consumes:
+      - tag: synergy-snow
+      - text: '\{S\}'
+      - text: '\bsnow (?:permanents?|lands?|mana)\b'
+
+  devotion:
+    aliases: ["devocao", "devotion", "monocolor", "monocromatico"]
+    label: Devoção
+    description: Ganha com muitos símbolos de mana de uma cor nos permanentes.
+    consumes:
+      - text: '\bdevotion to\b'
+
+  monarch:
+    aliases: ["monarca", "monarch", "tomar a iniciativa", "the initiative", "masmorra", "masmorras", "dungeon", "venture"]
+    label: Monarca e masmorra
+    description: Monarca, iniciativa e explorar a masmorra.
+    provides:
+      - tag: take-the-initiative
+      - text: '\byou become the monarch\b'
+      - text: '\bventure into the dungeon\b'
+    consumes:
+      - tag: monarch-matters
+      - tag: synergy-initiative
+      - text: '\bif you(?:''re| are) the monarch\b'
+      - text: '\bcompleted? a dungeon\b'
+
+  food:
+    aliases: ["comida", "comidas", "food", "fichas de comida"]
+    label: Comida
+    description: Cria fichas de Comida e ganha ao sacrificá-las.
+    provides:
+      - tag: repeatable-food
+      - text: '\bcreates? (?:a|an|one|two|three|x|that many|\w+) Food tokens?\b'
+    consumes:
+      - tag: synergy-food
+      - text: '\bsacrifice (?:a|an|another) Food\b'
+
+  clues:
+    aliases: ["pistas", "pista", "investigar", "investigate", "clues", "clue"]
+    label: Pistas
+    description: Investigar e fichas de Pista, e quem ganha ao sacrificá-las.
+    provides:
+      - keyword: Investigate
+      - tag: repeatable-clues
+      - text: '\binvestigates?\b'
+    consumes:
+      - tag: synergy-clue
+      - text: '\bsacrifice (?:a|an|another) Clue\b'
+      - text: '\bwhenever you sacrifice a Clue\b'
+
+  blood:
+    aliases: ["fichas de sangue", "blood tokens", "sangue"]
+    label: Fichas de Sangue
+    description: Cria fichas de Sangue e ganha com elas.
+    provides:
+      - text: '\bBlood tokens?\b'
+    consumes:
+      - text: '\bsacrifice (?:a|an|another) Blood\b'
+
+  big_creatures:
+    aliases: ["criaturas grandes", "criaturas gigantes", "bichos grandes", "poder alto", "big creatures", "fatties", "power matters", "ferocious", "feroz"]
+    label: Criaturas grandes
+    description: Criaturas de poder 5 ou mais e quem ganha com poder alto.
+    provides:
+      - type: Creature
+        min_power: 5
+    consumes:
+      - tag: power-matters
+      - tag: ferocious
+      - text: '\bpower 4 or greater\b'
+      - text: '\bgreatest power among\b'
+
+  defenders:
+    aliases: ["defensores", "defensor", "defender", "toughness matters", "resistencia alta", "resistencia"]
+    label: Defensores e resistência
+    description: Criaturas com defender e quem usa a resistência no lugar do poder.
+    provides:
+      - keyword: Defender
+    consumes:
+      - tag: toughness-matters
+      - tag: synergy-defender
+      - text: '\bcombat damage equal to its toughness rather than its power\b'
+
+  minus_counters:
+    aliases: ["marcadores -1/-1", "contadores -1/-1", "-1/-1", "wither", "definhar", "murchar"]
+    label: Marcadores -1/-1
+    description: Põe marcadores -1/-1 e ganha quando eles são colocados.
+    provides:
+      - keyword: Wither
+      - text: '\bput (?:a|one|two|three|x|that many|\w+) -1/-1 counters? on\b'
+    consumes:
+      - tag: synergy-1-1
+      - text: '\b-1/-1 counters? (?:is|are) put on\b'
+
+  proliferate:
+    aliases: ["proliferar", "proliferate", "proliferacao"]
+    label: Proliferar
+    description: Proliferar marcadores e quem tem marcadores para crescer.
+    provides:
+      - keyword: Proliferate
+      - tag: repeatable-proliferate
+      - tag: pseudo-proliferate
+    consumes:
+      - tag: counters-matter
+      - text: '\bloyalty counters?\b'
+        type: Planeswalker
+
+  impulse:
+    aliases: ["impulso", "exilar do topo", "jogar do exilio", "impulse", "impulse draw"]
+    label: Impulso
+    description: Exila do topo e joga essas cartas; e quem ganha quando você joga do exílio.
+    provides:
+      - tag: repeatable-impulse
+      - tag: impulse
+    consumes:
+      - text: '\bwhenever you (?:cast a spell|play a card) from exile\b'
+
+  land_destruction:
+    aliases: ["destruicao de terrenos", "destruir terrenos", "land destruction", "mld"]
+    label: Destruição de terrenos
+    description: Destrói terrenos dos oponentes (destruição em massa só a partir do bracket 4).
+    provides:
+      - text: '\bdestroy (?:target|all|each|up to \w+ target) (?:nonbasic )?lands?\b'
+    consumes:
+      - text: '\bwhenever a land an opponent controls (?:is put into a graveyard|dies)\b'
+
+  kicker:
+    aliases: ["kicker", "reforcar", "reforco", "multikicker"]
+    label: Kicker
+    description: Mágicas com kicker e quem ganha quando são reforçadas.
+    provides:
+      - keyword: Kicker
+      - keyword: Multikicker
+    consumes:
+      - tag: synergy-kicker
+      - text: '\bwhenever you cast a kicked spell\b'
+
+  chaos:
+    aliases: ["caos", "chaos", "moedas", "cara ou coroa", "jogar moeda", "dados", "rolar dados", "coin flip", "dice", "sorte"]
+    label: Caos, moedas e dados
+    description: Cara ou coroa, rolagens de dado e efeitos aleatórios.
+    provides:
+      - tag: coin-flip
+      - text: '\broll (?:a|one|two|\w+) (?:d\d+|six-sided die|dice)\b'
+      - text: '\bflip a coin\b'
+    consumes:
+      - tag: synergy-dice
+      - tag: coin-flips-matter
+      - text: '\bwhenever you (?:roll|flip)\b'
+
+  curses:
+    aliases: ["maldicoes", "maldicao", "curses", "curse"]
+    label: Maldições
+    description: Auras de Maldição nos oponentes e quem ganha com elas.
+    provides:
+      - subtype: Curse
+    consumes:
+      - tag: synergy-curse
+      - text: '\bcurses? attached to\b'

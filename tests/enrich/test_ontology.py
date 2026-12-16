@@ -19,9 +19,9 @@ PLAN_ROLES = {
 }
 
 
-def test_shipped_ontology_has_plan_roles_and_about_30_themes() -> None:
+def test_shipped_ontology_has_plan_roles_and_the_common_strategies() -> None:
     assert set(ONTOLOGY.roles) == PLAN_ROLES
-    assert 20 <= len(ONTOLOGY.themes) <= 40
+    assert 60 <= len(ONTOLOGY.themes) <= 90
     assert ONTOLOGY.vocabulary == sorted(ONTOLOGY.themes)
 
 

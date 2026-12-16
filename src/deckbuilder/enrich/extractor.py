@@ -27,6 +27,7 @@ class CardView:
     keywords: frozenset[str] = frozenset()
     tags: Mapping[uuid.UUID, Strength] = field(default_factory=dict)  # tags diretas e peso
     power: str | None = None
+    supertypes: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -104,13 +105,16 @@ def _match(
         return None
     if pattern.subtype and pattern.subtype not in card.subtypes:
         return None
-    if pattern.max_power is not None and not (
-        "Creature" in card.types
-        and card.power is not None
-        and card.power.isdigit()
-        and int(card.power) <= pattern.max_power
-    ):
+    if pattern.supertype and pattern.supertype not in card.supertypes:
         return None
+    if pattern.max_power is not None or pattern.min_power is not None:
+        if "Creature" not in card.types or not (card.power or "").isdigit():
+            return None
+        power = int(card.power or 0)
+        if pattern.max_power is not None and power > pattern.max_power:
+            return None
+        if pattern.min_power is not None and power < pattern.min_power:
+            return None
     if pattern.keyword and pattern.keyword.casefold() not in {k.casefold() for k in card.keywords}:
         return None
     if pattern.not_text_re and pattern.not_text_re.search(card.text):
@@ -141,7 +145,9 @@ def _match(
         evidence.append(f"tipo:{pattern.type}")
     if pattern.subtype:
         evidence.append(f"subtipo:{pattern.subtype}")
-    if pattern.max_power is not None:
+    if pattern.supertype:
+        evidence.append(f"supertipo:{pattern.supertype}")
+    if pattern.max_power is not None or pattern.min_power is not None:
         evidence.append(f"poder:{card.power}")
     return strength, " | ".join(evidence)
 
