@@ -193,3 +193,34 @@ def test_cli_build_writes_both_files(
     assert sum(int(line.split(" ", 1)[0]) for line in text.splitlines() if line) == 100
     markdown = (tmp_path / "d" / "deck.md").read_text(encoding="utf-8")
     assert "## O que foi entendido" in markdown and "tribal de Goblin" in markdown
+
+
+def test_deck_prints_the_list_and_saves_only_when_asked(
+    session_factory: sessionmaker[Session],
+    loaded: list[dict[str, Any]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
+    monkeypatch.setattr(cli, "get_settings", settings)
+    desktop = tmp_path / "Desktop"
+    desktop.mkdir()
+    monkeypatch.setattr(cli, "desktop_dir", lambda: desktop)
+
+    shown = CliRunner().invoke(cli.deck_app, ["Comandante Ragna, goblins"])
+    assert shown.exit_code == 0, shown.output
+    assert shown.stdout.startswith("1 Ragna, Goblin Queen\n\n")
+    assert sum(int(line.split(" ", 1)[0]) for line in shown.stdout.splitlines() if line) == 100
+    assert "Temas: tribal de Goblin" in shown.stderr
+    assert not list(desktop.iterdir())
+
+    for _ in range(2):
+        saved = CliRunner().invoke(cli.deck_app, ["Comandante Ragna, goblins", "--salvar"])
+        assert saved.exit_code == 0, saved.output
+    assert sorted(path.name for path in desktop.iterdir()) == ["deck-ragna", "deck-ragna-2"]
+    assert (desktop / "deck-ragna" / "deck.txt").read_bytes() == (
+        desktop / "deck-ragna-2" / "deck.txt"
+    ).read_bytes()
+
+    explained = CliRunner().invoke(cli.deck_app, ["Comandante Ragna, goblins", "--explicar"])
+    assert "## O que foi entendido" in explained.stdout

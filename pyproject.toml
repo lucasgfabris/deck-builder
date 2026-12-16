@@ -19,6 +19,7 @@ dependencies = [
 
 [project.scripts]
 deckbuilder = "deckbuilder.cli:app"
+deck = "deckbuilder.cli:deck_app"
 
 [dependency-groups]
 dev = [

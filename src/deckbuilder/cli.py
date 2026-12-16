@@ -7,12 +7,15 @@ import typer
 from pydantic import ValidationError
 
 from deckbuilder import __version__
+from deckbuilder.builder.explain import entries, render_markdown
 from deckbuilder.builder.pipeline import BuildError
 from deckbuilder.builder.service import Options, build_deck, write_deck
 from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
-from deckbuilder.enrich.ontology import OntologyError, load_ontology
+from deckbuilder.desktop import deck_folder, desktop_dir
+from deckbuilder.enrich.ontology import Ontology, OntologyError, load_ontology
 from deckbuilder.enrich.service import run_extraction
+from deckbuilder.export import ligamagic
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
@@ -29,6 +32,13 @@ app = typer.Typer(
 )
 
 
+def _utf8_output() -> None:
+    # Console do Windows em pipe usa cp1252; a saída tem acentos.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
+
+
 def _version(value: bool) -> None:
     if value:
         typer.echo(__version__)
@@ -41,10 +51,7 @@ def main(
         bool, typer.Option("--version", callback=_version, is_eager=True, help="Mostra a versão.")
     ] = False,
 ) -> None:
-    # Console do Windows em pipe usa cp1252; a saída tem acentos.
-    for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8")
+    _utf8_output()
 
 
 @app.command()
@@ -131,12 +138,8 @@ def enrich() -> None:
     )
 
 
-@app.command()
 def build(
     idea: Annotated[str, typer.Argument(help="A ideia do deck em texto livre.")] = "",
-    out: Annotated[Path, typer.Option(help="Pasta onde gravar deck.txt e deck.md.")] = Path(
-        "decks"
-    ),
     commander: Annotated[
         list[str] | None, typer.Option(help="Comandante; repita para um par.")
     ] = None,
@@ -147,8 +150,19 @@ def build(
     bracket: Annotated[int | None, typer.Option(help="Bracket de 1 a 5 (padrão 3).")] = None,
     include: Annotated[list[str] | None, typer.Option(help="Carta que deve entrar.")] = None,
     exclude: Annotated[list[str] | None, typer.Option(help="Carta que não pode entrar.")] = None,
+    explicar: Annotated[
+        bool,
+        typer.Option("--explicar", help="Mostra o que foi entendido e por que cada carta entrou."),
+    ] = False,
+    salvar: Annotated[
+        bool, typer.Option("--salvar", help="Salva na Área de Trabalho sem perguntar.")
+    ] = False,
+    out: Annotated[
+        Path | None, typer.Option(help="Grava deck.txt e deck.md nesta pasta, sem perguntar.")
+    ] = None,
 ) -> None:
-    """Monta um deck a partir de uma ideia."""
+    """Monta um deck a partir de uma ideia e mostra a lista no formato da LigaMagic."""
+    _utf8_output()
     if not (idea.strip() or commander or theme):
         typer.echo("erro: passe uma ideia, --commander ou --theme", err=True)
         raise typer.Exit(code=2)
@@ -173,15 +187,45 @@ def build(
     except (BuildError, RulesetError, OntologyError, ValueError) as exc:
         typer.echo(f"erro: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-    text, markdown = write_deck(result, ontology, out)
+
+    # A lista vai para o stdout e o resto para o stderr, para `deck "..." | clip` copiar só a lista.
+    if explicar:
+        typer.echo(render_markdown(result, ontology))
+    else:
+        typer.echo(ligamagic.render(entries(result)).replace("\r\n", "\n"), nl=False)
     names = " e ".join(card.name for card in result.commanders)
+    themes = ", ".join(_theme_label(ontology, t.theme) for t in result.spec.themes) or "nenhum"
     typer.echo(
-        f"{names}: {result.size} cartas, bracket {result.spec.bracket} "
-        f"(cabe a partir do {result.minimum_bracket})."
+        f"\n{names}: {result.size} cartas, bracket {result.spec.bracket} "
+        f"(cabe a partir do {result.minimum_bracket}). Temas: {themes}.",
+        err=True,
     )
     for warning in result.warnings:
-        typer.echo(f"  aviso: {warning}")
-    typer.echo(f"Gravado em {text} e {markdown}.")
+        typer.echo(f"  aviso: {warning}", err=True)
+
+    ask = out is None and not salvar and _interactive()
+    if salvar or (ask and typer.confirm("Salvar na Área de Trabalho?", default=False, err=True)):
+        out = out or deck_folder(desktop_dir(), [card.name for card in result.commanders])
+    if out is not None:
+        text, markdown = write_deck(result, ontology, out)
+        typer.echo(f"Gravado em {text} e {markdown}.", err=True)
+
+
+def _theme_label(ontology: Ontology, theme: str) -> str:
+    if theme.startswith("tribal:"):
+        return f"tribal de {theme.removeprefix('tribal:')}"
+    found = ontology.themes.get(theme)
+    return found.label.lower() if found else theme
+
+
+def _interactive() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+app.command("build")(build)
+
+deck_app = typer.Typer(add_completion=False)
+deck_app.command(help=build.__doc__)(build)
 
 
 @app.command()
