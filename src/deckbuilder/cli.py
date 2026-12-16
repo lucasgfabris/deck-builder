@@ -4,6 +4,11 @@ from typing import Annotated
 import typer
 
 from deckbuilder import __version__
+from deckbuilder.config import get_settings
+from deckbuilder.db.session import get_sessionmaker
+from deckbuilder.ingest.http import RateLimitedClient
+from deckbuilder.ingest.results import DatasetResult, Outcome
+from deckbuilder.ingest.service import run_ingest
 
 app = typer.Typer(
     help="Monta decks Commander a partir de uma ideia em linguagem natural.",
@@ -38,7 +43,30 @@ def ingest(
     ] = None,
 ) -> None:
     """Baixa os dados novos do Scryfall e do Commander Spellbook."""
-    _not_implemented(1)
+    if from_snapshot is not None:
+        _not_implemented(2)
+
+    with RateLimitedClient() as client:
+        results = run_ingest(client, get_sessionmaker(), get_settings().data_dir)
+    for result in results:
+        typer.echo(format_result(result))
+    if any(result.outcome is Outcome.FAILED for result in results):
+        raise typer.Exit(code=1)
+
+
+def format_result(result: DatasetResult) -> str:
+    label = f"{result.source}/{result.dataset}"
+    when = f" ({result.updated_at:%Y-%m-%d %H:%M} UTC)" if result.updated_at else ""
+    if result.outcome is Outcome.FAILED:
+        return f"{label}: FALHOU: {result.detail}"
+    if result.outcome is Outcome.UNCHANGED:
+        status = "sem novidade"
+    elif result.size_bytes is not None:
+        status = f"baixado, {result.size_bytes / 1_000_000:.1f} MB".replace(".", ",")
+    else:
+        status = "atualizado"
+    extra = f", {result.detail}" if result.detail else ""
+    return f"{label}: {status}{extra}{when}"
 
 
 @app.command()

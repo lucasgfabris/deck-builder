@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
+    "httpx>=0.28",
     "pgvector>=0.3",
     "psycopg[binary]>=3.2",
     "pydantic>=2.9",
@@ -21,6 +22,7 @@ deckbuilder = "deckbuilder.cli:app"
 dev = [
     "mypy>=1.13",
     "pytest>=8.3",
+    "respx>=0.22",
     "ruff>=0.8",
 ]
 
