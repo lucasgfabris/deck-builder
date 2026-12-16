@@ -155,7 +155,7 @@ themes:
       - text: 'creatures you control get \+(?:x|\d+)/\+(?:x|\d+) and gain trample'
 
   aristocrats:
-    aliases: ["aristocratas", "aristocrats", "sacrificio", "sacrificar", "sacrificando", "mortes", "morrer", "morrem"]
+    aliases: ["aristocratas", "aristocrats", "sacrificio", "sacrificios", "sacrificar", "sacrificando", "mortes", "morrer", "morrem"]
     label: Aristocratas
     description: Sacrifica criaturas por valor e ganha quando criaturas morrem.
     provides:
@@ -429,7 +429,7 @@ themes:
       - text: 'whenever (?:an opponent|one or more opponents?) mills?'
 
   drain:
-    aliases: ["drain", "dreno", "drenar", "perder vida", "queimar oponentes", "dano direto", "burn"]
+    aliases: ["drain", "dreno", "drenar", "drenando", "drenagem", "perder vida", "queimar oponentes", "dano direto", "burn"]
     label: Dreno
     description: Tira vida de todos os oponentes aos poucos e ganha quando eles perdem vida.
     provides:

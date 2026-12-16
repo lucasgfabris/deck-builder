@@ -1,0 +1,85 @@
+# Etapa 8: 20 ideias de deck para medir o construtor. Variam comandante (pedido ou não),
+# cores, bracket, idioma e quanto a ideia diz. `expect` é o que o deck tem de cumprir além de
+# ser válido: `commander`, `colors` (WUBRG), `themes` (temas que precisam aparecer no
+# `DeckSpec`), `bracket`.
+
+prompts:
+  - id: guerreiros-mardu
+    idea: deck de guerreiros que ganha atacando com muitas criaturas, em Mardu
+    expect: {colors: RWB, themes: [tribal:Warrior, combat]}
+
+  - id: worf
+    idea: Comandante Worf, Defiant Commander, guerreiros e combate
+    expect: {commander: "Worf, Defiant Commander"}
+
+  - id: elfos-ramp
+    idea: elfos com muito ramp em verde
+    expect: {colors: G, themes: [tribal:Elf]}
+
+  - id: aristocratas-orzhov
+    idea: aristocratas em Orzhov, sacrificando criaturas e drenando os oponentes
+    expect: {colors: WB, themes: [aristocrats, drain]}
+
+  - id: tokens-selesnya
+    idea: Selesnya go wide com muitas fichas e anthems
+    expect: {colors: GW, themes: [go_wide, tokens]}
+
+  - id: spellslinger-izzet
+    idea: Izzet spellslinger, instants and sorceries, lots of card draw
+    expect: {colors: UR, themes: [spellslinger]}
+
+  - id: reanimator
+    idea: reanimator em Sultai, encher o cemitério e trazer criaturas grandes de volta
+    expect: {colors: BGU, themes: [reanimator, graveyard]}
+
+  - id: voltron-boros
+    idea: voltron com equipamentos em Boros, dano de comandante
+    expect: {colors: RW, themes: [voltron, equipment]}
+
+  - id: landfall-gruul
+    idea: landfall em Gruul
+    expect: {colors: RG, themes: [landfall]}
+
+  - id: artefatos-incolor
+    idea: deck incolor de artefatos
+    expect: {colors: "", themes: [artifacts]}
+
+  - id: lifegain
+    idea: lifegain em branco e preto, ganhar vida e se beneficiar disso
+    expect: {colors: WB, themes: [lifegain]}
+
+  - id: zumbis
+    idea: zumbis em preto
+    expect: {colors: B, themes: [tribal:Zombie]}
+
+  - id: dragoes-cinco-cores
+    idea: dragões em cinco cores, bracket 4
+    expect: {colors: WUBRG, themes: [tribal:Dragon], bracket: 4}
+
+  - id: counters-simic
+    idea: marcadores +1/+1 e proliferar em Simic
+    expect: {colors: GU, themes: [counters]}
+
+  - id: mill
+    idea: mill nos oponentes em azul e preto
+    expect: {colors: UB, themes: [mill]}
+
+  - id: enchantress
+    idea: encantamentos em verde e branco, enchantress
+    expect: {colors: GW, themes: [enchantments]}
+
+  - id: casual-bracket-2
+    idea: deck casual de fichas em branco, bracket 2
+    expect: {colors: W, themes: [tokens], bracket: 2}
+
+  - id: treasure
+    idea: tesouros em vermelho e preto
+    expect: {colors: BR, themes: [treasure]}
+
+  - id: sem-tema
+    idea: Comandante Atraxa, Praetors' Voice
+    expect: {commander: "Atraxa, Praetors' Voice"}
+
+  - id: vago
+    idea: quero um deck que trapaceia criaturas enormes para o campo
+    expect: {}
