@@ -28,6 +28,9 @@ oracle_tags:
   synergy-sorcery: 8babb8fc-230a-4a2f-b948-722402e7d6d9
   synergy-treasure: 7aa673f7-8c10-464c-8e3f-55b7f0f7fed3
   magecraft: 97ac67a7-576c-4edb-97f6-79d7979877fc
+  copy-creature: 7a6f7b6d-45b1-423f-97a7-4d083ea47ea0
+  clone: 8873d737-51bf-416b-8124-9db521e00541
+  copy-token: 47422815-58c3-40d4-a38e-3b7fcb10ef65
   mill-opponent: 514b336c-7e68-465e-874f-e3de89dbbb53
   mill-self: bcae5f6a-f68b-4217-8f6c-0b4d31abd045
   discard-outlet: 2af2712e-6228-4559-836f-3cdb65db1242
@@ -214,6 +217,20 @@ themes:
       - text: '\bwhen (?:CARDNAME|this creature) enters\b'
         type: Creature
 
+  clones:
+    aliases: ["clones", "clone", "clonar", "clonagem", "copiar", "copias", "copia", "copiando", "copiar criaturas", "copias de criaturas", "copy", "copies", "copy creatures"]
+    label: Clones
+    description: Copia criaturas (clones e fichas que são cópias); criaturas com efeito ao entrar valem a cópia.
+    provides:
+      - tag: copy-creature
+      - tag: clone
+      - tag: copy-token
+      - text: '\benters? (?:the battlefield )?as a copy of\b'
+      - text: "\btokens? that(?:'s| are) (?:a )?cop(?:y|ies) of\b"
+    consumes:
+      - text: '\bwhen (?:CARDNAME|this creature) enters\b'
+        type: Creature
+
   landfall:
     aliases: ["landfall", "aterragem", "terrenos entrando", "terrenos entram"]
     label: Landfall
@@ -241,7 +258,7 @@ themes:
       - text: 'play lands from your graveyard'
 
   spellslinger:
-    aliases: ["spellslinger", "magicas instantaneas", "instantaneas", "feiticos", "instants", "sorceries", "muitas magicas"]
+    aliases: ["spellslinger", "magicas instantaneas", "instantaneas", "feiticos", "instants", "sorceries", "muitas magicas", "copiar magicas", "copiar feiticos", "copiar instantaneas", "copy spells"]
     label: Mágicas instantâneas
     description: Instantâneas e feitiços, e quem ganha quando eles são conjurados.
     provides:

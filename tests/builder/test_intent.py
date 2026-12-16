@@ -80,3 +80,11 @@ def test_mechanics_and_generic_tribal() -> None:
     spec = parse_idea("criaturas pequenas com tokens", ONTOLOGY, TRIBES, BOOK)
     assert [t.theme for t in spec.themes] == ["small_creatures", "tokens"]
     assert not spec.notes
+
+
+def test_copying_creatures_is_clones_and_copying_spells_is_spellslinger() -> None:
+    spec = parse_idea("tribal de zumbis com foco em copiar as criaturas", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["tribal:Zombie", "clones"]
+    assert not spec.notes
+    spec = parse_idea("Izzet, copiar magicas", ONTOLOGY, TRIBES, BOOK)
+    assert [t.theme for t in spec.themes] == ["spellslinger"]

@@ -1,4 +1,4 @@
-# Etapa 8: 25 ideias de deck para medir o construtor. Variam comandante (pedido ou não),
+# Etapa 8: 26 ideias de deck para medir o construtor. Variam comandante (pedido ou não),
 # cores, bracket, idioma e quanto a ideia diz. `expect` é o que o deck tem de cumprir além de
 # ser válido: `commander`, `colors` (WUBRG), `themes` (temas que precisam aparecer no
 # `DeckSpec`), `bracket` e `coverage` (todo tema pedido fecha a meta de cartas no deck).
@@ -104,3 +104,7 @@ prompts:
   - id: tribal-aristocrats
     idea: Deck tribal com foco em aristocrats
     expect: {themes: [aristocrats], coverage: true}
+
+  - id: shapeshifter-clones
+    idea: tribal de shapeshifter com foco em copiar as criaturas
+    expect: {themes: [tribal:Shapeshifter, clones], coverage: true}
