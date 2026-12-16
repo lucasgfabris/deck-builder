@@ -10,3 +10,4 @@ __pycache__/
 dist/
 example-list.txt
 eval/decks/
+*.dump

@@ -28,6 +28,8 @@ uv run deck "Krenko goblins"
 
 O `ingest` baixa as cartas e os combos e leva alguns minutos na primeira vez.
 
+Recebeu um `deckbuilder.dump` de alguém? Siga [docs/banco-pronto.md](docs/banco-pronto.md) e pule o `ingest`.
+
 ### Sem uv
 
 Dá para usar só o pip, que vem com o Python 3.12+:
