@@ -7,9 +7,12 @@ Plano de implementação: `d:\tech-plans\deck-builder\construtor\plano-de-implem
 
 ## Requisitos
 
-- Python 3.12+
-- [uv](https://docs.astral.sh/uv/)
-- Docker com Compose
+- [uv](https://docs.astral.sh/uv/), que também baixa o Python 3.12+ se faltar. No Windows:
+  `winget install --id=astral-sh.uv -e` (ou
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`); no
+  Linux e no macOS: `curl -LsSf https://astral.sh/uv/install.sh | sh`. Feche e abra o terminal
+  depois de instalar.
+- Docker com Compose, para o Postgres.
 
 ## Primeira vez
 
@@ -18,8 +21,31 @@ cp .env.example .env
 uv sync
 docker compose up -d --wait
 uv run alembic upgrade head
-uv run pytest
+uv run deckbuilder ingest
+uv run deckbuilder enrich
+uv run deck "Krenko goblins"
 ```
+
+O `ingest` baixa as cartas e os combos e leva alguns minutos na primeira vez.
+
+### Sem uv
+
+Dá para usar só o pip, que vem com o Python 3.12+:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate          # Linux e macOS: source .venv/bin/activate
+pip install -e .
+pip install --group dev          # pytest, ruff e mypy; pede pip 25.1+
+alembic upgrade head
+deckbuilder ingest
+deckbuilder enrich
+deck "Krenko goblins"
+```
+
+Os passos de `.env` e Docker são os mesmos. Com o ambiente ativado os comandos rodam sem
+`uv run`; é preciso ativá-lo em cada terminal novo. O pip não lê o `uv.lock` e instala as
+versões mais novas que o `pyproject.toml` aceita.
 
 ## Comandos
 
