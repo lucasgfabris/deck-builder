@@ -23,7 +23,7 @@ uv run pytest
 
 ## Comandos
 
-Ordem depois de baixar dados novos: `ingest`, `enrich`. Depois, quantos `build` quiser.
+Ordem depois de baixar dados novos: `ingest`, `enrich`. Depois, quantos `deck` quiser.
 
 | Comando | O que faz | Etapa |
 |---|---|---|
