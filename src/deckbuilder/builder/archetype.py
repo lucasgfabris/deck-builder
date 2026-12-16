@@ -18,7 +18,6 @@ class Weights(BaseModel):
     synergy: float
     role: float
     popularity: float
-    semantic: float
     curve: float
     off_theme: float
 

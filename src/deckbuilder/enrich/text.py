@@ -1,4 +1,4 @@
-"""D7: texto canônico da carta para regras e embeddings."""
+"""D7: texto canônico da carta, base das regras da ontologia."""
 
 import re
 from collections.abc import Sequence

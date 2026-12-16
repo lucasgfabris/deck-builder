@@ -6,8 +6,6 @@ from deckbuilder.builder.intent import (
     parse_colors,
     parse_idea,
 )
-from deckbuilder.builder.spec import ThemeWeight
-from tests.builder.factories import FakeEmbedder
 from tests.enrich.factories import ONTOLOGY
 
 TRIBES = ["Warrior", "Elf", "Zombie"]
@@ -57,13 +55,12 @@ def test_full_legendary_name_becomes_commander_and_negated_theme_is_noted() -> N
     assert spec.notes == ["Pedido para evitar: role:board_wipe."]
 
 
-def test_idea_without_known_terms_falls_back_to_nearest_themes() -> None:
+def test_idea_by_description_and_without_known_terms() -> None:
     spec = parse_idea("cemitério cheio, trazer coisas de volta", ONTOLOGY, TRIBES, BOOK)
     assert [item.theme for item in spec.themes] == ["graveyard"]
-    spec = parse_idea("quero algo bem esquisito", ONTOLOGY, TRIBES, BOOK, FakeEmbedder())
-    assert len(spec.themes) == 2
-    assert all(isinstance(item, ThemeWeight) and item.weight < 1 for item in spec.themes)
-    assert spec.notes[0].startswith("Nenhum tema citado pelo nome")
+    spec = parse_idea("quero algo bem esquisito", ONTOLOGY, TRIBES, BOOK)
+    assert spec.themes == []
+    assert spec.notes[0].startswith("Nenhum tema reconhecido")
 
 
 def test_fold_removes_accents() -> None:

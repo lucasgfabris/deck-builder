@@ -13,13 +13,11 @@ from deckbuilder import cli
 from deckbuilder.builder.service import Options, build_deck
 from deckbuilder.config import Settings
 from deckbuilder.enrich.service import run_extraction
-from deckbuilder.index.build import run_index
-from deckbuilder.index.search import CardIndex, SearchFilters
 from deckbuilder.normalize.loader import load_all
 from deckbuilder.rules.decklist import parse_decklist
 from deckbuilder.rules.service import validate_decklist
 from deckbuilder.synergy.combos import load_combos
-from tests.builder.factories import RULESET, FakeEmbedder
+from tests.builder.factories import RULESET
 from tests.enrich.factories import ONTOLOGY
 from tests.normalize.factories import scryfall_card, write_jsonl_gz
 
@@ -156,24 +154,6 @@ def settings() -> Settings:
     )
 
 
-def test_index_is_incremental_and_search_respects_identity(
-    session_factory: sessionmaker[Session], loaded: list[dict[str, Any]]
-) -> None:
-    embedder = FakeEmbedder()
-    first = run_index(session_factory, ONTOLOGY, embedder)
-    second = run_index(session_factory, ONTOLOGY, embedder)
-    assert first.embedded > first.cards and second.embedded == 0
-
-    with session_factory() as session:
-        index = CardIndex(session, embedder)
-        everything = index.search("flying wizard", k=200)
-        red_white = index.search("flying wizard", SearchFilters(identity_mask=1 | 8), k=200)
-        top = index.lexical("deals 3 damage to target creature", SearchFilters())
-    assert everything[0].oracle_id.hex == loaded[-5]["oracle_id"].replace("-", "")
-    assert loaded[-5]["oracle_id"] not in {str(hit.oracle_id) for hit in red_white}
-    assert str(top[0]) in {row["oracle_id"] for row in loaded if row["name"].startswith("Firebolt")}
-
-
 def test_build_is_valid_deterministic_and_respects_combos(
     session_factory: sessionmaker[Session], loaded: list[dict[str, Any]]
 ) -> None:
@@ -204,7 +184,7 @@ def test_cli_build_writes_both_files(
 ) -> None:
     monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
     monkeypatch.setattr(cli, "get_settings", settings)
-    args = ["build", "Comandante Ragna, goblins", "--no-semantic", "--out", str(tmp_path / "d")]
+    args = ["build", "Comandante Ragna, goblins", "--out", str(tmp_path / "d")]
 
     result = CliRunner().invoke(cli.app, args)
     assert result.exit_code == 0, result.output

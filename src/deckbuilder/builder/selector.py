@@ -46,7 +46,6 @@ class Context:
     ruleset: Ruleset
     bracket: int
     rarity: Mapping[str, float]
-    semantic: Mapping[uuid.UUID, float] = field(default_factory=dict)
     combos: Sequence[ComboInfo] = ()
 
 
@@ -122,7 +121,6 @@ class Selector:
                 w.theme * self.theme_score(card)
                 + w.commander * min(commander, 2.0)
                 + w.popularity * card.popularity
-                + w.semantic * self.context.semantic.get(card.oracle_id, 0.0)
                 - w.curve * max(0.0, card.card.cmc - 3)
                 - w.off_theme * self._off_theme(card)
             )
@@ -169,7 +167,6 @@ class Selector:
             + 3 * w.popularity * card.popularity
             + 0.5 * w.theme * self.theme_score(card)
             + w.synergy * self._synergy(card, state)
-            + w.semantic * self.context.semantic.get(card.oracle_id, 0.0)
             - w.curve * max(0.0, card.card.cmc - 2)
             - w.off_theme * self._off_theme(card)
         )

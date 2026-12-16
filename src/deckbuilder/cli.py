@@ -13,8 +13,6 @@ from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.enrich.ontology import OntologyError, load_ontology
 from deckbuilder.enrich.service import run_extraction
-from deckbuilder.index.build import run_index
-from deckbuilder.index.embedder import SentenceTransformerEmbedder
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
@@ -134,23 +132,6 @@ def enrich() -> None:
 
 
 @app.command()
-def index() -> None:
-    """Gera embeddings e índice de busca das cartas alteradas."""
-    settings = get_settings()
-    ontology = load_ontology(settings.ontology_dir)
-    summary = run_index(
-        get_sessionmaker(),
-        ontology,
-        SentenceTransformerEmbedder(settings.embedding_model),
-        progress=lambda done, total: typer.echo(f"  {done}/{total} documentos", err=True),
-    )
-    typer.echo(
-        f"index: {_thousands(summary.cards)} cartas, {_thousands(summary.embedded)} documentos "
-        f"novos, {_thousands(summary.removed)} removidos, em {summary.seconds:.0f} s"
-    )
-
-
-@app.command()
 def build(
     idea: Annotated[str, typer.Argument(help="A ideia do deck em texto livre.")] = "",
     out: Annotated[Path, typer.Option(help="Pasta onde gravar deck.txt e deck.md.")] = Path(
@@ -166,9 +147,6 @@ def build(
     bracket: Annotated[int | None, typer.Option(help="Bracket de 1 a 5 (padrão 3).")] = None,
     include: Annotated[list[str] | None, typer.Option(help="Carta que deve entrar.")] = None,
     exclude: Annotated[list[str] | None, typer.Option(help="Carta que não pode entrar.")] = None,
-    semantic: Annotated[
-        bool, typer.Option(help="Usa a busca semântica local (carrega o modelo de embeddings).")
-    ] = True,
 ) -> None:
     """Monta um deck a partir de uma ideia."""
     if not (idea.strip() or commander or theme):
@@ -183,7 +161,6 @@ def build(
         include=include or [],
         exclude=exclude or [],
     )
-    embedder = SentenceTransformerEmbedder(settings.embedding_model) if semantic else None
     try:
         with get_sessionmaker()() as session:
             result, ontology = build_deck(
@@ -191,7 +168,6 @@ def build(
                 settings,
                 idea,
                 options,
-                embedder,
                 progress=lambda step: typer.echo(f"  {step}...", err=True),
             )
     except (BuildError, RulesetError, OntologyError, ValueError) as exc:

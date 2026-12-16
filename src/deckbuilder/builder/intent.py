@@ -1,9 +1,8 @@
 """R20: ideia em texto livre → `DeckSpec`, sem LLM (D24).
 
 Lê, nesta ordem, nomes de carta, bracket, cores, e temas e funções pelos nomes da ontologia.
-Sem nenhum tema reconhecido, usa os mais próximos pela busca semântica."""
+Sem nenhum tema reconhecido, o deck se monta em volta do comandante."""
 
-import math
 import re
 import unicodedata
 from collections.abc import Sequence
@@ -16,7 +15,6 @@ from deckbuilder.builder.spec import DeckSpec, ThemeWeight
 from deckbuilder.db.models import Card, CardFace
 from deckbuilder.enrich.ontology import Ontology
 from deckbuilder.enrich.service import pool_filter
-from deckbuilder.index.embedder import Embedder
 from deckbuilder.normalize.colors import COLOR_BITS, to_mask
 
 GUILDS = {
@@ -209,35 +207,11 @@ def match_terms(text: str, terms: dict[str, str]) -> tuple[list[str], list[str]]
     return wanted, unwanted
 
 
-def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    return dot / norm if norm else 0.0
-
-
-def nearest_themes(
-    text: str, ontology: Ontology, embedder: Embedder, limit: int = 2
-) -> list[tuple[str, float]]:
-    """Temas cuja descrição fica mais perto da ideia."""
-    names = sorted(ontology.themes)
-    documents = embedder.embed_documents(
-        [
-            f"{ontology.themes[name].label}: {ontology.themes[name].description} "
-            f"{', '.join(ontology.themes[name].aliases)}"
-            for name in names
-        ]
-    )
-    query = embedder.embed_query(text)
-    scored = [(name, _cosine(query, vector)) for name, vector in zip(names, documents, strict=True)]
-    return sorted(scored, key=lambda item: (-item[1], item[0]))[:limit]
-
-
 def parse_idea(
     idea: str,
     ontology: Ontology,
     tribes: Sequence[str],
     book: NameBook,
-    embedder: Embedder | None = None,
     default_bracket: int = 3,
 ) -> DeckSpec:
     terms = vocabulary_terms(ontology, tribes)
@@ -263,12 +237,8 @@ def parse_idea(
     if unwanted:
         spec.notes.append(f"Pedido para evitar: {', '.join(unwanted)}.")
 
-    if not spec.themes and embedder and rest.strip(" ,."):
-        near = nearest_themes(idea, ontology, embedder)
-        spec.themes = [ThemeWeight(theme=name, weight=0.6) for name, _ in near]
-        if near:
-            labels = ", ".join(ontology.themes[name].label for name, _ in near)
-            spec.notes.append(
-                f"Nenhum tema citado pelo nome; escolhidos os mais próximos da ideia: {labels}."
-            )
+    if not spec.themes:
+        spec.notes.append(
+            "Nenhum tema reconhecido na ideia; o deck se monta em volta do comandante."
+        )
     return spec

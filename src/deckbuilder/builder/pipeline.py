@@ -14,11 +14,8 @@ from deckbuilder.builder.commander import ALTERNATIVES, choose_commander
 from deckbuilder.builder.manabase import Manabase, build_manabase, land_count
 from deckbuilder.builder.selector import Context, Selection, Selector
 from deckbuilder.builder.spec import DeckSpec
-from deckbuilder.db.models import CardEmbedding, IngestionRun, RunStatus
+from deckbuilder.db.models import IngestionRun, RunStatus
 from deckbuilder.enrich.ontology import Ontology
-from deckbuilder.index.document import CANONICAL, FUNCTIONAL
-from deckbuilder.index.embedder import Embedder
-from deckbuilder.index.search import CardIndex, SearchFilters, fuse
 from deckbuilder.rules import brackets
 from deckbuilder.rules.cards import CardInfo, load_cards, resolve_names
 from deckbuilder.rules.ruleset import Ruleset
@@ -33,7 +30,6 @@ from deckbuilder.synergy.combos import (
 from deckbuilder.synergy.graph import rarity
 
 MAX_ATTEMPTS = 50
-SEMANTIC_DEPTH = 300
 ROLE_BOOST = 3
 COMMANDER_THEME_WEIGHT = 0.7
 
@@ -74,28 +70,6 @@ class BuildResult:
         )
 
 
-def _semantic_scores(
-    session: Session, embedder: Embedder | None, idea: str, identity: int
-) -> dict[uuid.UUID, float]:
-    """Proximidade da carta com o texto da ideia, de 0 a 1 (0 fora das 300 primeiras)."""
-    if not embedder or not idea.strip():
-        return {}
-    model = session.scalar(select(CardEmbedding.model).limit(1))
-    if model != embedder.name:
-        return {}
-    index = CardIndex(session, embedder)
-    vector = embedder.embed_query(idea)
-    filters = SearchFilters(identity_mask=identity)
-    rankings = [
-        index.vector(vector, kind, filters, SEMANTIC_DEPTH) for kind in (CANONICAL, FUNCTIONAL)
-    ]
-    hits = fuse(rankings)
-    if not hits:
-        return {}
-    top = hits[0].score
-    return {hit.oracle_id: hit.score / top for hit in hits}
-
-
 def data_versions(session: Session) -> dict[str, datetime | None]:
     versions: dict[str, datetime | None] = {}
     for source, dataset, updated_at in session.execute(
@@ -130,14 +104,12 @@ class Builder:
         ontology: Ontology,
         archetypes: dict[str, Archetype],
         ruleset: Ruleset,
-        embedder: Embedder | None = None,
         progress: Callable[[str], None] | None = None,
     ) -> None:
         self.session = session
         self.ontology = ontology
         self.archetypes = archetypes
         self.ruleset = ruleset
-        self.embedder = embedder
         self.progress = progress or (lambda _: None)
 
     def _resolve(self, names: Sequence[str], what: str) -> list[uuid.UUID]:
@@ -206,8 +178,6 @@ class Builder:
             quotas[role] = quotas.get(role, 0) + ROLE_BOOST
         weights = archetype.weights or self.archetypes["default"].weights
         assert weights is not None
-        self.progress("buscando cartas parecidas com a ideia")
-        semantic = _semantic_scores(self.session, self.embedder, spec.idea, identity)
         context = Context(
             commanders=commanders,
             themes=themes,
@@ -216,7 +186,6 @@ class Builder:
             ruleset=self.ruleset,
             bracket=spec.bracket,
             rarity=rarity(card.themes for card in pool),
-            semantic=semantic,
             combos=[
                 c for c in two_card_combos(self.session) if c.cards <= set(by_id) | commander_ids
             ],

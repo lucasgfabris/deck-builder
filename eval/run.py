@@ -4,7 +4,7 @@ Mede validade (validador próprio e, com --scrollrack, o Scrollrack), cotas de f
 de sinergia (pares fornece/consome por carta), curva, bracket, o que a ideia pedia e tempo.
 Grava o relatório em `eval/reports/<data>.md` e os decks em `eval/decks/<id>/`.
 
-Uso: uv run python eval/run.py [--scrollrack] [--no-semantic] [--only <id>]
+Uso: uv run python eval/run.py [--scrollrack] [--only <id>]
 """
 
 import argparse
@@ -25,7 +25,6 @@ from deckbuilder.config import get_settings
 from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.export.ligamagic import render
 from deckbuilder.external.scrollrack import validate_commander
-from deckbuilder.index.embedder import Embedder, SentenceTransformerEmbedder
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.normalize.colors import to_mask
 from deckbuilder.rules.decklist import parse_decklist
@@ -71,13 +70,13 @@ def check_expected(result: BuildResult, expect: dict[str, Any]) -> list[str]:
     return misses
 
 
-def evaluate(prompt: dict[str, Any], embedder: Embedder | None, scrollrack: bool, out: Path) -> Row:
+def evaluate(prompt: dict[str, Any], scrollrack: bool, out: Path) -> Row:
     settings = get_settings()
     row = Row(prompt["id"])
     started = time.monotonic()
     with get_sessionmaker()() as session:
         try:
-            result, ontology = build_deck(session, settings, prompt["idea"], Options(), embedder)
+            result, ontology = build_deck(session, settings, prompt["idea"], Options())
         except BuildError as exc:
             row.problems = f"não montou: {exc}"
             row.seconds = time.monotonic() - started
@@ -116,7 +115,7 @@ def evaluate(prompt: dict[str, Any], embedder: Embedder | None, scrollrack: bool
     return row
 
 
-def markdown(rows: list[Row], semantic: bool) -> str:
+def markdown(rows: list[Row]) -> str:
     valid = sum(row.valid for row in rows)
     expected = sum(row.expected == "ok" for row in rows)
     built = [row for row in rows if row.commander]
@@ -124,8 +123,7 @@ def markdown(rows: list[Row], semantic: bool) -> str:
     lines = [
         f"# Avaliação do construtor, {date.today():%Y-%m-%d}",
         "",
-        f"{len(rows)} ideias de `eval/prompts_golden.yaml`. Busca semântica: "
-        f"{'ligada' if semantic else 'desligada'}. Decks em `eval/decks/<id>/`.",
+        f"{len(rows)} ideias de `eval/prompts_golden.yaml`. Decks em `eval/decks/<id>/`.",
         "",
         f"- Válidos: {valid}/{len(rows)}",
         f"- Com o que a ideia pedia: {expected}/{len(rows)}",
@@ -152,7 +150,6 @@ def markdown(rows: list[Row], semantic: bool) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scrollrack", action="store_true")
-    parser.add_argument("--no-semantic", action="store_true")
     parser.add_argument("--only")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -161,14 +158,12 @@ def main() -> int:
         prompts = yaml.safe_load(fh)["prompts"]
     if args.only:
         prompts = [prompt for prompt in prompts if prompt["id"] == args.only]
-    settings = get_settings()
-    embedder = None if args.no_semantic else SentenceTransformerEmbedder(settings.embedding_model)
     rows = []
     for prompt in prompts:
-        row = evaluate(prompt, embedder, args.scrollrack, ROOT / "decks")
+        row = evaluate(prompt, args.scrollrack, ROOT / "decks")
         print(f"{row.id}: {row.commander or row.problems} ({row.seconds:.0f} s)", file=sys.stderr)
         rows.append(row)
-    report = markdown(rows, embedder is not None)
+    report = markdown(rows)
     path = args.out or ROOT / "reports" / f"{date.today():%Y-%m-%d}-construtor.md"
     path.write_text(report, encoding="utf-8", newline="\n")
     print(report)

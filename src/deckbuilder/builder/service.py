@@ -15,7 +15,6 @@ from deckbuilder.config import Settings
 from deckbuilder.enrich.ontology import Ontology, load_ontology
 from deckbuilder.enrich.service import load_tribes
 from deckbuilder.export import ligamagic
-from deckbuilder.index.embedder import Embedder
 from deckbuilder.rules.ruleset import active_ruleset
 
 
@@ -36,11 +35,10 @@ def make_spec(
     idea: str,
     options: Options,
     ontology: Ontology,
-    embedder: Embedder | None,
     default_bracket: int,
 ) -> DeckSpec:
     tribes = sorted(set(load_tribes(session, ontology).names.values()))
-    spec = parse_idea(idea, ontology, tribes, NameBook.load(session), embedder, default_bracket)
+    spec = parse_idea(idea, ontology, tribes, NameBook.load(session), default_bracket)
     if options.commanders:
         spec.commanders = list(options.commanders)
     if options.themes:
@@ -63,14 +61,13 @@ def build_deck(
     settings: Settings,
     idea: str,
     options: Options,
-    embedder: Embedder | None,
     progress: Callable[[str], None] | None = None,
 ) -> tuple[BuildResult, Ontology]:
     ontology = load_ontology(settings.ontology_dir)
     ruleset = active_ruleset(settings.rulesets_dir)
-    spec = make_spec(session, idea, options, ontology, embedder, ruleset.default_bracket)
+    spec = make_spec(session, idea, options, ontology, ruleset.default_bracket)
     builder = Builder(
-        session, ontology, load_archetypes(settings.archetypes_dir), ruleset, embedder, progress
+        session, ontology, load_archetypes(settings.archetypes_dir), ruleset, progress
     )
     return builder.build(spec), ontology
 

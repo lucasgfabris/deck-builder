@@ -4,7 +4,6 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -20,7 +19,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from deckbuilder.db.base import Base
@@ -190,35 +189,6 @@ class CardFeature(Base):
     source: Mapped[str] = mapped_column(String(16), primary_key=True)
     strength: Mapped[int] = mapped_column(SmallInteger)
     evidence: Mapped[str | None] = mapped_column(Text)
-
-
-EMBEDDING_DIM = 768
-
-
-class CardEmbedding(Base):
-    """Vetor de um documento da carta (D7). `content_hash` é do modelo e do texto do documento."""
-
-    __tablename__ = "card_embedding"
-
-    oracle_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
-    )
-    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
-    model: Mapped[str] = mapped_column(Text)
-    content_hash: Mapped[str] = mapped_column(String(64))
-    vector: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
-
-
-class CardSearch(Base):
-    """Índice lexical da carta (D9)."""
-
-    __tablename__ = "card_search"
-    __table_args__ = (Index("ix_card_search_tsv", "search_tsv", postgresql_using="gin"),)
-
-    oracle_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
-    )
-    search_tsv: Mapped[str] = mapped_column(TSVECTOR)
 
 
 class Combo(Base):

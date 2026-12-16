@@ -6,6 +6,5 @@ weights:
   synergy: 1.5     # sinergia com as cartas já escolhidas
   role: 4.0        # função cuja cota ainda falta
   popularity: 2.0  # edhrec_rank normalizado
-  semantic: 1.0    # proximidade com o texto da ideia
   curve: 0.35      # penalidade por ponto de MV acima de 3
   off_theme: 1.5   # penalidade por depender de um tema que o deck não tem

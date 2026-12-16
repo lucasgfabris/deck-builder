@@ -23,15 +23,14 @@ uv run pytest
 
 ## Comandos
 
-Ordem depois de baixar dados novos: `ingest`, `enrich`, `index`. Depois, quantos `build` quiser.
+Ordem depois de baixar dados novos: `ingest`, `enrich`. Depois, quantos `build` quiser.
 
 | Comando | O que faz | Etapa |
 |---|---|---|
 | `uv run deckbuilder ingest` | Baixa os dados novos do Scryfall e do Commander Spellbook e carrega as cartas e os combos. Rodar uma vez por dia. | 1, 6 |
 | `uv run deckbuilder validate <lista> --commander "<nome>"` | Valida uma lista pelas regras do Commander e mostra o menor bracket em que ela cabe. Repita `--commander` para um par; `--companion "<nome>"` e `--bracket N` são opcionais. Regras de banlist e bracket em `config/rulesets/`. | 3 |
 | `uv run deckbuilder enrich` | Extrai funções e temas das cartas pela ontologia e pelas Oracle Tags. Rodar depois de cada `ingest`. | 4 |
-| `uv run deckbuilder index` | Gera o índice de busca e os embeddings das cartas que mudaram, com um modelo local (`intfloat/multilingual-e5-base`, baixado na primeira vez). A primeira execução leva cerca de 1 h em CPU; as seguintes, segundos. Rodar depois do `enrich`. | 5 |
-| `uv run deckbuilder build "<ideia>" --out decks/<nome>` | Monta o deck e grava `deck.txt` (para colar na LigaMagic) e `deck.md` (o que foi entendido da ideia e por que cada carta entrou). A ideia pode citar comandante, cores ("Mardu", "preto e verde"), temas, funções, cartas e bracket, em português ou inglês. Opções `--commander`, `--theme`, `--colors`, `--bracket`, `--include` e `--exclude` têm precedência sobre o texto; `--no-semantic` dispensa o modelo de embeddings. Sem LLM nem serviço pago. Cotas e pesos em `config/archetypes/`. | 7 |
+| `uv run deckbuilder build "<ideia>" --out decks/<nome>` | Monta o deck e grava `deck.txt` (para colar na LigaMagic) e `deck.md` (o que foi entendido da ideia e por que cada carta entrou). A ideia pode citar comandante, cores ("Mardu", "preto e verde"), temas, funções, cartas e bracket, em português ou inglês. Opções `--commander`, `--theme`, `--colors`, `--bracket`, `--include` e `--exclude` têm precedência sobre o texto. Sem LLM nem serviço pago. Cotas e pesos em `config/archetypes/`. | 7 |
 
 ## Qualidade
 

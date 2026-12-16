@@ -1,5 +1,3 @@
-import hashlib
-import math
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
@@ -53,23 +51,3 @@ def candidate(
         roles=frozenset(roles),
         themes=Themes(frozenset(provides), frozenset(consumes)),
     )
-
-
-class FakeEmbedder:
-    """Vetor determinístico a partir das palavras: textos com palavras em comum ficam perto."""
-
-    name = "fake"
-
-    def _vector(self, text: str) -> list[float]:
-        vector = [0.0] * 768
-        for word in text.lower().split():
-            digest = hashlib.sha256(word.encode()).digest()
-            vector[int.from_bytes(digest[:2]) % 768] += 1.0
-        norm = math.sqrt(sum(v * v for v in vector)) or 1.0
-        return [v / norm for v in vector]
-
-    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
-        return [self._vector(text) for text in texts]
-
-    def embed_query(self, text: str) -> list[float]:
-        return self._vector(text)
