@@ -901,7 +901,7 @@ themes:
       - text: '\bsacrifice (?:a|an|another) Blood\b'
 
   big_creatures:
-    aliases: ["criaturas grandes", "criaturas gigantes", "bichos grandes", "poder alto", "big creatures", "fatties", "power matters", "ferocious", "feroz"]
+    aliases: ["criaturas grandes", "criaturas gigantes", "criaturas enormes", "bichos enormes", "bichos grandes", "poder alto", "big creatures", "fatties", "power matters", "ferocious", "feroz"]
     label: Criaturas grandes
     description: Criaturas de poder 5 ou mais e quem ganha com poder alto.
     provides:

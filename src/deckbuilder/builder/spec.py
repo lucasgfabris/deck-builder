@@ -22,3 +22,10 @@ class DeckSpec(BaseModel):
     include: list[str] = Field(default_factory=list)
     exclude: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    ignored: list[str] = Field(default_factory=list)  # palavras da ideia que não casaram com nada
+
+    def understood(self) -> bool:
+        """Há algo para montar: tema, função, comandante, cores ou carta pedida."""
+        return bool(
+            self.themes or self.roles or self.commanders or self.colors is not None or self.include
+        )

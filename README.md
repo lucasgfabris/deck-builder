@@ -78,7 +78,9 @@ da ideia e por que cada carta entrou.
 Verbos conjugados também valem ("goblins que **provocam**", "vampiros **atropelando**").
 Palavra em inglês que não está no vocabulário, mas é nome de uma
 [Oracle Tag](https://tagger.scryfall.com) do Scryfall, vira tema na hora ("dinosaurs with
-enrage"). O que não for reconhecido aparece como aviso no `deck.md`.
+enrage"). Se nada na ideia existir no Commander ("deck de patos"), ele diz que não reconheceu
+e não monta deck; se só uma parte não existir, monta com o resto e avisa no terminal o que
+ignorou.
 
 Cada tema pedido tem uma meta de cartas no deck, e o terminal avisa quando uma meta não fecha.
 Mecânica pedida junto com tribo ("vampiros com trample") só conta o que chega à tribo: carta

@@ -241,3 +241,21 @@ def test_deck_on_an_empty_database_points_to_ingest(
 
 def test_schema_upgrade_is_a_no_op_when_current(session_factory: sessionmaker[Session]) -> None:
     assert upgrade_schema(session_factory.kw["bind"]) is False
+
+
+def test_deck_refuses_an_idea_with_nothing_that_exists(
+    session_factory: sessionmaker[Session],
+    loaded: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli, "get_sessionmaker", lambda: session_factory)
+    monkeypatch.setattr(cli, "get_settings", settings)
+
+    refused = CliRunner().invoke(cli.deck_app, ["deck de patos"])
+    assert refused.exit_code == 1
+    assert 'não reconheci nada nesta ideia: "patos"' in refused.stderr
+    assert refused.stdout == ""
+
+    partial = CliRunner().invoke(cli.deck_app, ["Comandante Ragna, goblins e patos"])
+    assert partial.exit_code == 0, partial.output
+    assert 'aviso: ignorei "patos"' in partial.stderr

@@ -88,3 +88,11 @@ def test_copying_creatures_is_clones_and_copying_spells_is_spellslinger() -> Non
     assert not spec.notes
     spec = parse_idea("Izzet, copiar magicas", ONTOLOGY, TRIBES, BOOK)
     assert [t.theme for t in spec.themes] == ["spellslinger"]
+
+
+def test_ignored_words_are_kept_and_an_empty_idea_is_not_understood() -> None:
+    spec = parse("deck de patos")
+    assert spec.ignored == ["patos"]  # type: ignore[attr-defined]
+    assert not spec.understood()  # type: ignore[attr-defined]
+    assert parse("elfos e patos").understood()  # type: ignore[attr-defined]
+    assert parse("um deck em Mardu").understood()  # type: ignore[attr-defined]

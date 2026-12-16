@@ -239,6 +239,12 @@ def build(
         f"(cabe a partir do {result.minimum_bracket}). Temas: {themes}.",
         err=True,
     )
+    if result.spec.ignored:
+        words = ", ".join(f'"{word}"' for word in result.spec.ignored)
+        typer.echo(
+            f"  aviso: ignorei {words}: não existe tema, tribo, mecânica ou carta com esse nome.",
+            err=True,
+        )
     for warning in result.warnings:
         typer.echo(f"  aviso: {warning}", err=True)
 

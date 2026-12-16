@@ -60,7 +60,27 @@ def make_spec(
         spec.bracket = options.bracket
     spec.include = list(dict.fromkeys([*spec.include, *options.include]))
     spec.exclude = list(dict.fromkeys([*spec.exclude, *options.exclude]))
+    if not spec.understood():
+        raise NotUnderstoodError(not_understood_message(spec))
     return spec
+
+
+class NotUnderstoodError(ValueError):
+    """A ideia não pediu nada que exista: melhor dizer isso do que montar um deck qualquer."""
+
+
+def not_understood_message(spec: DeckSpec) -> str:
+    words = ", ".join(f'"{word}"' for word in spec.ignored)
+    first = (
+        f"não reconheci nada nesta ideia: {words}. Não existe tema, tribo, mecânica ou carta "
+        "com esse nome no Commander."
+        if words
+        else "não reconheci nada nesta ideia."
+    )
+    return (
+        f'{first}\nTente algo como "deck de pássaros", "goblins com trample" ou o nome de '
+        "um comandante."
+    )
 
 
 def build_deck(

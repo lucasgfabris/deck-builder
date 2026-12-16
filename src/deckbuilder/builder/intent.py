@@ -424,6 +424,7 @@ def parse_idea(
         used = {part for word, _ in tag_hits for part in word.split()}
         leftover = [word for word in leftover if word not in used]
     if leftover:
+        spec.ignored = leftover
         spec.notes.append(f"Não reconhecido na ideia (ignorado): {', '.join(leftover)}.")
 
     if not spec.themes:
