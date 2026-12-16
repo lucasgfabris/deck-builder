@@ -1,3 +1,5 @@
+import io
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -11,6 +13,9 @@ from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
 from deckbuilder.normalize.loader import LoadSummary
 from deckbuilder.normalize.service import LoadError, dataset_of, run_load
+from deckbuilder.rules.decklist import DecklistError, parse_decklist
+from deckbuilder.rules.ruleset import Ruleset, RulesetError, active_ruleset
+from deckbuilder.rules.service import ValidationReport, validate_decklist
 
 app = typer.Typer(
     help="Monta decks Commander a partir de uma ideia em linguagem natural.",
@@ -35,7 +40,10 @@ def main(
         bool, typer.Option("--version", callback=_version, is_eager=True, help="Mostra a versão.")
     ] = False,
 ) -> None:
-    pass
+    # Console do Windows em pipe usa cp1252; a saída tem acentos.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
 
 
 @app.command()
@@ -129,11 +137,63 @@ def build(
 
 @app.command()
 def validate(
-    decklist: Annotated[Path, typer.Argument(help="Lista no formato da LigaMagic.")],
-    commander: Annotated[str, typer.Option(help="Nome do comandante.")],
+    decklist: Annotated[
+        Path,
+        typer.Argument(help="Lista no formato da LigaMagic.", exists=True, dir_okay=False),
+    ],
+    commander: Annotated[
+        list[str], typer.Option(help="Nome do comandante; repita para um par de comandantes.")
+    ],
+    companion: Annotated[str | None, typer.Option(help="Nome do companion.")] = None,
+    bracket: Annotated[
+        int | None, typer.Option(help="Confere os limites deste bracket (1 a 5).")
+    ] = None,
 ) -> None:
     """Valida uma lista de deck pelas regras do Commander."""
-    _not_implemented(3)
+    try:
+        lines = parse_decklist(decklist.read_text(encoding="utf-8-sig"))
+        ruleset = active_ruleset(get_settings().rulesets_dir)
+        with get_sessionmaker()() as session:
+            report = validate_decklist(
+                session, lines, commander, ruleset, companion=companion, bracket=bracket
+            )
+    except (DecklistError, RulesetError) as exc:
+        typer.echo(f"erro: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(format_report(report, ruleset))
+    if not report.valid:
+        raise typer.Exit(code=1)
+
+
+def _names(names: list[str]) -> str:
+    return f"{len(names)} ({', '.join(names)})" if names else "0"
+
+
+def format_report(report: ValidationReport, ruleset: Ruleset) -> str:
+    found = report.bracket_report
+    minimum = report.minimum_bracket
+    combos = (
+        "não avaliados (etapa 6)"
+        if found.two_card_combos is None
+        else _names(found.two_card_combos)
+    )
+    lines = [
+        f"Ruleset {report.ruleset_version}, {report.deck.size} cartas.",
+        f"Bracket: cabe a partir do {minimum} ({ruleset.limits(minimum).name}).",
+        f"  Game Changers: {_names(found.game_changers)}",
+        f"  fast mana: {_names(found.fast_mana)}",
+        f"  turnos extras: {_names(found.extra_turns)}",
+        f"  destruição em massa de terrenos: {_names(found.mass_land_denial)}",
+        f"  combos de duas cartas: {combos}",
+    ]
+    if report.valid:
+        checked = f", bracket {report.bracket}" if report.bracket is not None else ""
+        lines.append(f"VÁLIDO{checked}.")
+    else:
+        count = len(report.violations)
+        lines.append(f"INVÁLIDO, {count} {'problema' if count == 1 else 'problemas'}:")
+        lines += [f"  {violation}" for violation in report.violations]
+    return "\n".join(lines)
 
 
 @app.command()

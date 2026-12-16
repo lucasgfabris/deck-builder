@@ -13,6 +13,10 @@ SCRYFALL_DEFAULT_INTERVAL = 0.1
 SPELLBOOK_HOSTS = frozenset({"json.commanderspellbook.com", "backend.commanderspellbook.com"})
 SPELLBOOK_INTERVAL = 0.75
 
+# Sem limite publicado; um pedido por segundo para não pesar no serviço.
+SCROLLRACK_HOST = "scrollrack.topdeck.gg"
+SCROLLRACK_INTERVAL = 1.0
+
 
 def interval_for(url: httpx.URL) -> tuple[str, float] | None:
     """Chave do balde de rate limit e intervalo mínimo entre requisições, ou None se livre."""
@@ -23,4 +27,6 @@ def interval_for(url: httpx.URL) -> tuple[str, float] | None:
         return "scryfall:default", SCRYFALL_DEFAULT_INTERVAL
     if url.host in SPELLBOOK_HOSTS:
         return "spellbook", SPELLBOOK_INTERVAL
+    if url.host == SCROLLRACK_HOST:
+        return "scrollrack", SCROLLRACK_INTERVAL
     return None

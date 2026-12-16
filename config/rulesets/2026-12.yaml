@@ -1,0 +1,71 @@
+# Ruleset do Commander (D16). O ativo é o arquivo mais recente desta pasta.
+# Fontes, conferidas em 2026-12-16:
+# - Banlist: https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026
+#   (Griselbrand e Sylvan Primordial liberados; o Scryfall já reflete, então sem overrides).
+# - Brackets: https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026
+version: "2026-12"
+effective: 2026-12-14
+
+# Corrige a legalidade do Scryfall pelo nome, no dia do anúncio: banned | legal.
+banlist_overrides: {}
+
+# Valem como carta comum, mas não como companion.
+refused_companions:
+  - "Lutri, the Spellchaser"
+
+default_bracket: 3
+
+# Categoria de Game Changer que conta como fast mana ("Permanent Fast Mana").
+fast_mana_category: fastmana
+
+# Turnos extras: Oracle Tag, menos as cartas que dão o turno extra a outro jogador.
+extra_turns:
+  tag: extra-turn
+  ignore_types: []
+  ignore:
+    - "Emrakul, the Promised End"
+
+# Destruição em massa de terrenos: Oracle Tag, menos ultimates de planeswalker.
+mass_land_denial:
+  tag: mass-land-denial
+  ignore_types:
+    - Planeswalker
+  ignore: []
+
+# null = sem limite. "Intenção de mais de um turno extra" vira no máximo 1 carta de turno extra.
+brackets:
+  1:
+    name: Exhibition
+    game_changers: 0
+    fast_mana_game_changers: 0
+    extra_turn_cards: 1
+    two_card_combos: false
+    mass_land_denial: false
+  2:
+    name: Battlecruiser
+    game_changers: 0
+    fast_mana_game_changers: 0
+    extra_turn_cards: 1
+    two_card_combos: false
+    mass_land_denial: false
+  3:
+    name: Clash
+    game_changers: 3
+    fast_mana_game_changers: 0
+    extra_turn_cards: 1
+    two_card_combos: false
+    mass_land_denial: false
+  4:
+    name: High-Power
+    game_changers: 6
+    fast_mana_game_changers: 3
+    extra_turn_cards: null
+    two_card_combos: true
+    mass_land_denial: false
+  5:
+    name: Unlimited
+    game_changers: null
+    fast_mana_game_changers: null
+    extra_turn_cards: null
+    two_card_combos: true
+    mass_land_denial: true

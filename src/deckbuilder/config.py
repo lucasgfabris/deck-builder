@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://deckbuilder:deckbuilder@localhost:5432/deckbuilder"
     data_dir: Path = Path("data")
+    rulesets_dir: Path = Path("config/rulesets")
     anthropic_api_key: SecretStr | None = None
 
 

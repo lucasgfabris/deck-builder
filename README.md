@@ -26,7 +26,7 @@ uv run pytest
 | Comando | O que faz | Etapa |
 |---|---|---|
 | `uv run deckbuilder ingest` | Baixa os dados novos do Scryfall e do Commander Spellbook. Rodar uma vez por dia. | 1 |
-| `uv run deckbuilder validate <lista> --commander "<nome>"` | Valida uma lista pelas regras do Commander. | 3 |
+| `uv run deckbuilder validate <lista> --commander "<nome>"` | Valida uma lista pelas regras do Commander e mostra o menor bracket em que ela cabe. Repita `--commander` para um par; `--companion "<nome>"` e `--bracket N` são opcionais. Regras de banlist e bracket em `config/rulesets/`. | 3 |
 | `uv run deckbuilder enrich` | Extrai mecânicas, funções e tags. | 4 |
 | `uv run deckbuilder review` | Revisa as divergências entre a regex e o LLM. | 4 |
 | `uv run deckbuilder index` | Gera os embeddings e o índice de busca. | 5 |

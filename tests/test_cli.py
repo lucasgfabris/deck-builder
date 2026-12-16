@@ -20,7 +20,6 @@ def test_version() -> None:
 @pytest.mark.parametrize(
     ("args", "stage"),
     [
-        (["validate", "lista.txt", "--commander", "Worf, Defiant Commander"], 3),
         (["enrich"], 4),
         (["review"], 4),
         (["index"], 5),
