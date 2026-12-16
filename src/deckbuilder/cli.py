@@ -9,6 +9,8 @@ from deckbuilder.db.session import get_sessionmaker
 from deckbuilder.ingest.http import RateLimitedClient
 from deckbuilder.ingest.results import DatasetResult, Outcome
 from deckbuilder.ingest.service import run_ingest
+from deckbuilder.normalize.loader import LoadSummary
+from deckbuilder.normalize.service import LoadError, dataset_of, run_load
 
 app = typer.Typer(
     help="Monta decks Commander a partir de uma ideia em linguagem natural.",
@@ -39,19 +41,55 @@ def main(
 @app.command()
 def ingest(
     from_snapshot: Annotated[
-        Path | None, typer.Option(help="Reconstrói a base a partir de um snapshot salvo.")
+        Path | None,
+        typer.Option(
+            help="Recarrega a base usando este snapshot do Scryfall, sem baixar nada.",
+            exists=True,
+            dir_okay=False,
+        ),
     ] = None,
+    reload: Annotated[
+        bool, typer.Option("--reload", help="Recarrega os snapshots já baixados, sem baixar nada.")
+    ] = False,
 ) -> None:
-    """Baixa os dados novos do Scryfall e do Commander Spellbook."""
-    if from_snapshot is not None:
-        _not_implemented(2)
+    """Baixa os dados novos do Scryfall e do Commander Spellbook e carrega a base."""
+    session_factory = get_sessionmaker()
+    failed = False
+    if from_snapshot is None and not reload:
+        with RateLimitedClient() as client:
+            results = run_ingest(client, session_factory, get_settings().data_dir)
+        for result in results:
+            typer.echo(format_result(result))
+        failed = any(result.outcome is Outcome.FAILED for result in results)
 
-    with RateLimitedClient() as client:
-        results = run_ingest(client, get_sessionmaker(), get_settings().data_dir)
-    for result in results:
-        typer.echo(format_result(result))
-    if any(result.outcome is Outcome.FAILED for result in results):
+    try:
+        overrides = {dataset_of(from_snapshot): from_snapshot} if from_snapshot else {}
+        summary = run_load(session_factory, overrides, force=reload)
+    except LoadError as exc:
+        typer.echo(f"carga: FALHOU: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(format_summary(summary))
+    if failed:
         raise typer.Exit(code=1)
+
+
+def _thousands(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def format_summary(summary: LoadSummary | None) -> str:
+    if summary is None:
+        return "carga: nenhum snapshot novo"
+    parts = [
+        f"{_thousands(summary.cards)} cartas",
+        f"{_thousands(summary.printings)} impressões",
+        f"{_thousands(summary.rulings)} rulings",
+        f"{_thousands(summary.tags)} tags com {_thousands(summary.taggings)} marcações",
+        f"{_thousands(summary.migrations_applied)} migrações aplicadas",
+    ]
+    if summary.printings_skipped:
+        parts.append(f"{_thousands(summary.printings_skipped)} impressões sem carta ignoradas")
+    return f"carga: {', '.join(parts)}, em {summary.seconds:.0f} s"
 
 
 def format_result(result: DatasetResult) -> str:

@@ -1,9 +1,25 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import BigInteger, Date, DateTime, Identity, Index, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from deckbuilder.db.base import Base
@@ -32,6 +48,7 @@ class IngestionRun(Base):
     error: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    loaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ScryfallMigration(Base):
@@ -45,3 +62,142 @@ class ScryfallMigration(Base):
     note: Mapped[str | None] = mapped_column(Text)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Card(Base):
+    __tablename__ = "card"
+    __table_args__ = (
+        Index("ix_card_name", "name"),
+        Index("ix_card_pool", "commander_legality", "paper_available", "is_deck_card"),
+    )
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    layout: Mapped[str] = mapped_column(String(32))
+    type_line: Mapped[str] = mapped_column(Text)
+    mana_cost: Mapped[str] = mapped_column(Text)
+    cmc: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    oracle_text_full: Mapped[str] = mapped_column(Text)
+    color_identity_mask: Mapped[int] = mapped_column(SmallInteger)
+    colors_mask: Mapped[int] = mapped_column(SmallInteger)
+    produced_mana_mask: Mapped[int] = mapped_column(SmallInteger)
+    is_legendary: Mapped[bool] = mapped_column(Boolean)
+    is_creature: Mapped[bool] = mapped_column(Boolean)
+    is_basic: Mapped[bool] = mapped_column(Boolean)
+    is_deck_card: Mapped[bool] = mapped_column(Boolean)
+    can_be_commander: Mapped[bool] = mapped_column(Boolean)
+    partner_kind: Mapped[str | None] = mapped_column(String(32))
+    partner_value: Mapped[str | None] = mapped_column(Text)
+    partner_with_oracle_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    deck_limit: Mapped[int | None] = mapped_column(Integer)
+    commander_legality: Mapped[str] = mapped_column(String(16))
+    game_changer: Mapped[bool] = mapped_column(Boolean)
+    game_changer_category: Mapped[str | None] = mapped_column(String(32))
+    paper_available: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    edhrec_rank: Mapped[int | None] = mapped_column(Integer)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    raw: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CardFace(Base):
+    __tablename__ = "card_face"
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
+    )
+    face_index: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    mana_cost: Mapped[str] = mapped_column(Text)
+    type_line: Mapped[str] = mapped_column(Text)
+    oracle_text: Mapped[str] = mapped_column(Text)
+    colors_mask: Mapped[int] = mapped_column(SmallInteger)
+    power: Mapped[str | None] = mapped_column(String(16))
+    toughness: Mapped[str | None] = mapped_column(String(16))
+    loyalty: Mapped[str | None] = mapped_column(String(16))
+    defense: Mapped[str | None] = mapped_column(String(16))
+
+
+class CardKeyword(Base):
+    __tablename__ = "card_keyword"
+    __table_args__ = (Index("ix_card_keyword_keyword", "keyword"),)
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
+    )
+    keyword: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
+class CardType(Base):
+    __tablename__ = "card_type"
+    __table_args__ = (Index("ix_card_type_value", "kind", "value"),)
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
+    )
+    face_index: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
+class Printing(Base):
+    __tablename__ = "printing"
+    __table_args__ = (Index("ix_printing_oracle_id", "oracle_id"),)
+
+    scryfall_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    oracle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("card.oracle_id", ondelete="CASCADE"))
+    set: Mapped[str] = mapped_column(String(16))
+    collector_number: Mapped[str] = mapped_column(String(32))
+    lang: Mapped[str] = mapped_column(String(8))
+    released_at: Mapped[date] = mapped_column(Date)
+    games: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    digital: Mapped[bool] = mapped_column(Boolean)
+    prices: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class Ruling(Base):
+    __tablename__ = "ruling"
+    __table_args__ = (Index("ix_ruling_oracle_id", "oracle_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    oracle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("card.oracle_id", ondelete="CASCADE"))
+    source: Mapped[str] = mapped_column(String(16))
+    published_at: Mapped[date] = mapped_column(Date)
+    comment: Mapped[str] = mapped_column(Text)
+
+
+class Tag(Base):
+    __tablename__ = "tag"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    slug: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(Text)
+    type: Mapped[str] = mapped_column(String(16))
+    description: Mapped[str | None] = mapped_column(Text)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(Text))
+
+
+class TagEdge(Base):
+    __tablename__ = "tag_edge"
+
+    parent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tag.id", ondelete="CASCADE"), primary_key=True
+    )
+    child_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tag.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class CardTag(Base):
+    __tablename__ = "card_tag"
+    __table_args__ = (Index("ix_card_tag_tag_id", "tag_id"),)
+
+    oracle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("card.oracle_id", ondelete="CASCADE"), primary_key=True
+    )
+    tag_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tag.id", ondelete="CASCADE"), primary_key=True
+    )
+    source: Mapped[str] = mapped_column(String(16), primary_key=True)
+    weight: Mapped[str] = mapped_column(String(16))
+    annotation: Mapped[str | None] = mapped_column(Text)

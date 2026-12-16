@@ -4,8 +4,9 @@ import pytest
 from typer.testing import CliRunner
 
 from deckbuilder import __version__
-from deckbuilder.cli import app, format_result
+from deckbuilder.cli import app, format_result, format_summary
 from deckbuilder.ingest.results import DatasetResult, Outcome
+from deckbuilder.normalize.loader import LoadSummary
 
 runner = CliRunner()
 
@@ -19,7 +20,6 @@ def test_version() -> None:
 @pytest.mark.parametrize(
     ("args", "stage"),
     [
-        (["ingest", "--from-snapshot", "data/raw/x.jsonl.gz"], 2),
         (["validate", "lista.txt", "--commander", "Worf, Defiant Commander"], 3),
         (["enrich"], 4),
         (["review"], 4),
@@ -59,3 +59,21 @@ WHEN = datetime(2026, 12, 15, 22, 1, tzinfo=UTC)
 )
 def test_format_result(result: DatasetResult, expected: str) -> None:
     assert format_result(result) == expected
+
+
+def test_format_summary() -> None:
+    summary = LoadSummary(
+        cards=39415,
+        printings=120307,
+        printings_skipped=0,
+        migrations_applied=3512,
+        rulings=80941,
+        tags=4610,
+        taggings=242705,
+        seconds=58.4,
+    )
+    assert format_summary(summary) == (
+        "carga: 39.415 cartas, 120.307 impressões, 80.941 rulings, "
+        "4.610 tags com 242.705 marcações, 3.512 migrações aplicadas, em 58 s"
+    )
+    assert format_summary(None) == "carga: nenhum snapshot novo"
