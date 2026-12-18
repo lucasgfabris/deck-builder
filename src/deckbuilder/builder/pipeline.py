@@ -191,7 +191,15 @@ class Builder:
             return chosen, []
         pool = load_candidates(self.session, spec.colors)
         deck_pool = [c for c in pool if not vetoed(c, spec)] if spec.excluded_types() else None
-        choice = choose_commander(pool, themes, spec.colors, requests, deck_pool)
+        choice = choose_commander(
+            pool,
+            themes,
+            spec.colors,
+            requests,
+            deck_pool,
+            color_count=spec.color_count,
+            excluded_colors=spec.excluded_colors,
+        )
         if choice is None:
             raise BuildError("nenhum comandante possível com essas cores")
         return [choice.chosen], [card for card, _ in choice.alternatives[:ALTERNATIVES]]
@@ -209,6 +217,10 @@ class Builder:
         warnings: list[str] = []
         if spec.colors is not None and spec.commanders and spec.colors != identity:
             warnings.append("As cores pedidas não batem com o comandante; valem as do comandante.")
+        elif spec.commanders and identity & spec.excluded_colors:
+            warnings.append(
+                "O comandante tem uma cor que o pedido deixou de fora; vale o comandante."
+            )
 
         self.progress("carregando as cartas")
         excluded = set(self._resolve(spec.exclude, "carta para excluir")) if spec.exclude else set()

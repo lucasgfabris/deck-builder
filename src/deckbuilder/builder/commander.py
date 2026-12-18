@@ -147,10 +147,19 @@ def choose_commander(
     identity: int | None,
     requests: Sequence[Request] = (),
     deck_pool: Sequence[Candidate] | None = None,
+    color_count: int | None = None,
+    excluded_colors: int = 0,
 ) -> CommanderChoice | None:
     """Com cores pedidas, só comandantes com exatamente essa identidade (se houver algum).
-    `deck_pool` é o que pode entrar nas 99 quando difere de `pool` (tipos vetados)."""
-    eligible = [card for card in pool if card.card.can_be_commander]
+    `deck_pool` é o que pode entrar nas 99 quando difere de `pool` (tipos vetados).
+    `color_count` ("quatro cores") e `excluded_colors` ("sem azul") restringem a identidade."""
+    eligible = [
+        card
+        for card in pool
+        if card.card.can_be_commander
+        and not card.card.color_identity_mask & excluded_colors
+        and (color_count is None or (card.card.color_identity_mask & 31).bit_count() == color_count)
+    ]
     if identity is not None:
         exact = [card for card in eligible if card.card.color_identity_mask == identity]
         eligible = exact or eligible

@@ -6,7 +6,9 @@ from deckbuilder.builder.intent import (
     parse_color_option,
     parse_colors,
     parse_idea,
+    read_colors,
 )
+from deckbuilder.normalize.colors import COLOR_BITS
 from tests.enrich.factories import ONTOLOGY
 
 TRIBES = ["Warrior", "Elf", "Zombie"]
@@ -126,3 +128,40 @@ def test_only_some_types_vetoes_the_others_and_keeps_the_theme() -> None:
         kind: 0 for kind in ("Creature", "Artifact", "Enchantment", "Planeswalker", "Battle")
     }
     assert [t.theme for t in spec.themes] == ["spellslinger"]  # type: ignore[attr-defined]
+
+
+def colors(idea: str) -> str:
+    request = read_colors(idea, idea)
+    if request.mask is None:
+        return f"{request.count}/-{request.excluded}"
+    return "".join(c for c in "WUBRG" if request.mask & COLOR_BITS[c]) or "C"
+
+
+def test_every_named_color_combination() -> None:
+    named = {
+        "Azorius": "WU", "Dimir": "UB", "Rakdos": "BR", "Gruul": "RG", "Selesnya": "WG",
+        "Orzhov": "WB", "Izzet": "UR", "Golgari": "BG", "Boros": "WR", "Simic": "UG",
+        "Bant": "WUG", "Esper": "WUB", "Grixis": "UBR", "Jund": "BRG", "Naya": "WRG",
+        "Abzan": "WBG", "Jeskai": "WUR", "Mardu": "WBR", "Sultai": "UBG", "Temur": "URG",
+        "Yore": "WUBR", "Yore-Tiller": "WUBR", "Dune": "WBRG", "Witch": "WUBG", "Ink": "WURG",
+        "Glint-Eye": "UBRG", "WUBRG": "WUBRG", "5c": "WUBRG", "rainbow": "WUBRG",
+        "cinco cores": "WUBRG",
+    }  # fmt: skip
+    for idea, expected in named.items():
+        assert colors(f"deck em {idea}") == expected, idea
+
+
+def test_colors_by_abbreviation_count_and_the_color_left_out() -> None:
+    assert colors("deck UR de mágicas") == "UR"
+    assert colors("W/U/B") == "WUB"
+    assert colors("sem verde") == "WUBR"  # o nome comum do deck de quatro cores
+    assert colors("quatro cores sem branco") == "UBRG"
+    assert colors("deck sem azul em Esper") == "WB"
+    assert colors("without blue") == "WBRG"
+    assert colors("quatro cores") == "4/-0"
+    assert colors("duas cores sem azul") == "2/-2"
+    assert colors("goblins sem azul nem verde") == "None/-18"
+    assert colors("sem cor citada") == "None/-0"
+    spec = parse("tribal de elfos em 3 cores")
+    assert spec.color_count == 3 and spec.understood()  # type: ignore[attr-defined]
+    assert not parse("deck sem verde").ignored  # type: ignore[attr-defined]

@@ -22,13 +22,37 @@ GUILDS = {
     "orzhov": "WB", "izzet": "UR", "golgari": "BG", "boros": "RW", "simic": "GU",
     "bant": "GWU", "esper": "WUB", "grixis": "UBR", "jund": "BRG", "naya": "RGW",
     "abzan": "WBG", "jeskai": "URW", "sultai": "BGU", "mardu": "RWB", "temur": "GUR",
+    # 4 cores: pelos Nephilim, com ou sem o resto do nome.
+    "yore": "WUBR", "yore-tiller": "WUBR", "yore tiller": "WUBR",
+    "glint": "UBRG", "glint-eye": "UBRG", "glint eye": "UBRG",
+    "dune": "WBRG", "dune-brood": "WBRG", "dune brood": "WBRG",
+    "ink": "WURG", "ink-treader": "WURG", "ink treader": "WURG",
+    "witch": "WUBG", "witch-maw": "WUBG", "witch maw": "WUBG",
     "cinco cores": "WUBRG", "5 cores": "WUBRG", "five color": "WUBRG", "five-color": "WUBRG",
+    "five colors": "WUBRG", "5 colors": "WUBRG", "5-color": "WUBRG", "5c": "WUBRG",
+    "wubrg": "WUBRG", "rainbow": "WUBRG", "todas as cores": "WUBRG", "all colors": "WUBRG",
 }  # fmt: skip
 COLOR_WORDS = {
     "branco": "W", "branca": "W", "white": "W", "azul": "U", "blue": "U",
     "preto": "B", "preta": "B", "negro": "B", "black": "B",
     "vermelho": "R", "vermelha": "R", "red": "R", "verde": "G", "green": "G",
 }  # fmt: skip
+_COLOR_WORD = "|".join(sorted(COLOR_WORDS, key=len, reverse=True))
+# "sem verde", "Esper sem azul", "without blue": a cor fica de fora. "No" só em inglês.
+_NO_COLOR = re.compile(
+    r"\b(?:sem|exceto|menos|fora|tirando|nao (?:usa|usar|use|joga|jogar|tem|quero)|without|"
+    r"except|no(?= (?:white|blue|black|red|green)\b))\s+(?:(?:o|a|a cor|o)\s+)?"
+    rf"(?P<colors>(?:{_COLOR_WORD})(?:\s*(?:,|e|nem|ou|and|or|nor)\s*(?:{_COLOR_WORD}))*)(?!\w)"
+)
+_NUMBERS = {"uma": 1, "um": 1, "duas": 2, "dois": 2, "tres": 3, "quatro": 4, "cinco": 5}
+_NUMBERS |= {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+_COUNT = re.compile(
+    r"(?<![\w-])(?:(?P<n>[1-5]|uma|um|duas|dois|tres|quatro|cinco|one|two|three|four|five)"
+    r"(?:\s*-?\s*(?:cores|cor|colors?|colored)|c)|(?P<mono>monocolor(?:ido|ed)?|mono-?color(?:ed)?))"
+    r"(?![\w-])"
+)
+# Siglas no texto original, em maiúsculas: "UR", "W/U/B", "WUBR".
+_ABBREVIATION = re.compile(r"(?<![\w/])([WUBRG](?:/?[WUBRG]){1,4})(?![\w/])")
 # Palavras que, antes de um nome de carta ou tema, dizem para deixá-lo de fora.
 _NEGATION = re.compile(
     r"\b(?:sem|nada de|nao quero|nao (?:usa|usar|use|joga|jogar|coloca|colocar)|exclua|excluir|"
@@ -243,18 +267,71 @@ def type_limit_note(limits: Mapping[str, int]) -> str:
     return f"Tipos de carta: {', '.join(parts)} (o comandante não conta)."
 
 
-def parse_colors(text: str) -> int | None:
+@dataclass(frozen=True)
+class ColorRequest:
+    """Cores pedidas: a identidade exata, quantas cores e quais ficam de fora."""
+
+    mask: int | None = None
+    count: int | None = None
+    excluded: int = 0
+
+
+def read_colors(text: str, raw: str = "") -> ColorRequest:
+    """`text` é a ideia sem acento; `raw`, o texto original, para as siglas em maiúsculas.
+
+    "Sem verde" sozinho é o deck de quatro cores sem verde (Yore); junto de cores ("Esper sem
+    azul"), tira a cor delas; "sem azul nem verde" só proíbe as duas."""
     folded = fold(text)
-    if re.search(r"\b(?:incolor|colorless)\b", folded):
-        return 0
+    out: set[str] = set()
+    for match in _NO_COLOR.finditer(folded):
+        out.update(COLOR_WORDS[word] for word in re.findall(_COLOR_WORD, match["colors"]))
+        folded = folded.replace(match[0], " ")
+    count = None
+    for match in _COUNT.finditer(folded):
+        count = 1 if match["mono"] else int(_NUMBERS.get(match["n"], match["n"] or 0))
     letters: set[str] = set()
     for name, colors in GUILDS.items():
-        if re.search(rf"\b{name}\b", folded):
+        if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", folded):
             letters.update(colors)
     for word, color in COLOR_WORDS.items():
         if re.search(rf"\b{word}\b", folded):
             letters.add(color)
-    return to_mask(letters) if letters else None
+    for match in _ABBREVIATION.finditer(raw):
+        found = match[1].replace("/", "")
+        if len(set(found)) == len(found):
+            letters.update(found)
+    excluded = to_mask(out) if out else 0
+    if not letters and re.search(r"\b(?:incolor|colorless)\b", folded):
+        return ColorRequest(mask=0)
+    if letters - out:
+        return ColorRequest(mask=to_mask(letters - out), excluded=excluded)
+    rest = [color for color in "WUBRG" if color not in out]
+    # Uma cor de fora é o nome do deck de quatro cores; mais de uma só proíbe as cores.
+    if count == 5 or (out and count == len(rest)) or (len(out) == 1 and count is None):
+        return ColorRequest(mask=to_mask(rest), excluded=excluded)
+    return ColorRequest(count=count, excluded=excluded)
+
+
+def parse_colors(text: str, raw: str = "") -> int | None:
+    return read_colors(text, raw).mask
+
+
+_COLOR_NAMES = {"W": "branco", "U": "azul", "B": "preto", "R": "vermelho", "G": "verde"}
+
+
+def color_note(colors: ColorRequest) -> str | None:
+    """O que foi lido das cores quando não é só uma combinação dita pelo nome."""
+    names = [_COLOR_NAMES[c] for c in "WUBRG" if colors.excluded & COLOR_BITS[c]]
+    if colors.mask is None and colors.count:
+        plural = "cor" if colors.count == 1 else "cores"
+        without = f", sem {' nem '.join(names)}" if names else ""
+        return f"Cores: {colors.count} {plural}{without}; o comandante decide quais."
+    if names and colors.mask is None:
+        return f"Cores: sem {' nem '.join(names)}; o comandante decide as outras."
+    if names:
+        kept = [_COLOR_NAMES[c] for c in "WUBRG" if (colors.mask or 0) & COLOR_BITS[c]]
+        return f"Cores: sem {' nem '.join(names)}, então {', '.join(kept)}."
+    return None
 
 
 def parse_color_option(value: str) -> int:
@@ -383,6 +460,27 @@ _FILLER = frozenset(
         "principalmente",
         "tambem",
         "bem",
+        "duas",
+        "dois",
+        "tres",
+        "quatro",
+        "cinco",
+        "three",
+        "four",
+        "five",
+        "color",
+        "colors",
+        "colored",
+        "exceto",
+        "tirando",
+        "fora",
+        "except",
+        "without",
+        "incolor",
+        "colorless",
+        "monocolor",
+        "monocolorido",
+        "monocolored",
     ]
 )
 
@@ -417,7 +515,13 @@ def unrecognized(text: str, terms: dict[str, str]) -> list[str]:
         rest = re.sub(rf"(?<![\w+]){re.escape(term)}(?!\w)", " ", rest)
     rest = _BRACKET.sub(" ", rest)
     words = re.findall(r"[a-z]{4,}", rest)
-    return list(dict.fromkeys(word for word in words if word not in _FILLER))
+    return list(
+        dict.fromkeys(
+            word
+            for word in words
+            if word not in _FILLER and not re.fullmatch(r"[wubrg]{2,5}", word)  # siglas: "WUBR"
+        )
+    )
 
 
 def match_terms(text: str, terms: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -482,9 +586,17 @@ def parse_idea(
     terms = with_verb_forms(vocabulary_terms(ontology, tribes))
     mentions, rest = find_names(idea, book, set(terms) | set(GUILDS) | set(COLOR_WORDS))
     type_limits, rest = parse_type_limits(rest)
+    colors = read_colors(rest, idea)
     spec = DeckSpec(
-        idea=idea, bracket=default_bracket, colors=parse_colors(rest), type_limits=type_limits
+        idea=idea,
+        bracket=default_bracket,
+        colors=colors.mask,
+        color_count=colors.count if colors.mask is None else None,
+        excluded_colors=colors.excluded,
+        type_limits=type_limits,
     )
+    if note := color_note(colors):
+        spec.notes.append(note)
     if type_limits:
         spec.notes.append(type_limit_note(type_limits))
 

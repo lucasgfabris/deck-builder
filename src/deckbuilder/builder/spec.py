@@ -16,6 +16,8 @@ class DeckSpec(BaseModel):
     idea: str = ""
     commanders: list[str] = Field(default_factory=list, max_length=2)
     colors: int | None = None  # máscara WUBRG; 0 é incolor
+    color_count: int | None = None  # "quatro cores" sem dizer quais
+    excluded_colors: int = 0  # máscara das cores que não podem entrar ("sem azul")
     themes: list[ThemeWeight] = Field(default_factory=list)
     roles: list[str] = Field(default_factory=list)  # funções pedidas, que ganham mais vagas
     bracket: int = 3
@@ -33,6 +35,8 @@ class DeckSpec(BaseModel):
             or self.roles
             or self.commanders
             or self.colors is not None
+            or self.color_count is not None
+            or self.excluded_colors
             or self.include
             or self.type_limits
         )

@@ -56,6 +56,7 @@ def make_spec(
         spec.themes = [ThemeWeight(theme=theme) for theme in options.themes]
     if options.colors:
         spec.colors = parse_color_option(options.colors)
+        spec.color_count = None
     if options.bracket is not None:
         spec.bracket = options.bracket
     spec.include = list(dict.fromkeys([*spec.include, *options.include]))
