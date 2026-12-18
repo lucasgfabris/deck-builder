@@ -121,3 +121,8 @@ def test_theme_targets_prefer_sources_that_reach_the_tribe() -> None:
     assert {"Anthem A", "Anthem B", "Trampling Goblin"} <= names
     assert "Trampling Elf" not in names  # tem trample, mas não é goblin
     assert chosen.served["keyword:Trample#fontes"] == 2
+
+
+def test_type_limits_cap_the_cards_of_that_type() -> None:
+    selection = selector(type_limits={"Creature": 4}).select(pool(), 25)
+    assert sum("Creature" in card.card.types for card in selection.cards) == 4

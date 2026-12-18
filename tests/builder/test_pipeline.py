@@ -177,6 +177,19 @@ def test_build_is_valid_deterministic_and_respects_combos(
     assert report.valid, report.violations
 
 
+def test_vetoed_card_type_stays_out_even_when_asked_for(
+    session_factory: sessionmaker[Session], loaded: list[dict[str, Any]]
+) -> None:
+    options = Options(commanders=["Ragna, Goblin Queen"])
+    with session_factory() as session:
+        result, _ = build_deck(
+            session, settings(), 'sem criaturas, quero "Goblin Raider 3"', options, None
+        )
+    assert result.size == 100
+    assert not [card.name for card in result.spells if "Creature" in card.card.types]
+    assert "Goblin Raider 3 ficou de fora: o pedido não quer cartas desse tipo." in result.warnings
+
+
 def test_deck_out_writes_both_files(
     session_factory: sessionmaker[Session],
     loaded: list[dict[str, Any]],

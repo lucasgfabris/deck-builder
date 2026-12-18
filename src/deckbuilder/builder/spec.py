@@ -21,11 +21,21 @@ class DeckSpec(BaseModel):
     bracket: int = 3
     include: list[str] = Field(default_factory=list)
     exclude: list[str] = Field(default_factory=list)
+    # Tipo de carta → quantas no máximo, fora o comandante: "sem criaturas" é {"Creature": 0}.
+    type_limits: dict[str, int] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
     ignored: list[str] = Field(default_factory=list)  # palavras da ideia que não casaram com nada
 
     def understood(self) -> bool:
-        """Há algo para montar: tema, função, comandante, cores ou carta pedida."""
+        """Há algo para montar: tema, função, comandante, cores, carta pedida ou limite de tipo."""
         return bool(
-            self.themes or self.roles or self.commanders or self.colors is not None or self.include
+            self.themes
+            or self.roles
+            or self.commanders
+            or self.colors is not None
+            or self.include
+            or self.type_limits
         )
+
+    def excluded_types(self) -> frozenset[str]:
+        return frozenset(kind for kind, limit in self.type_limits.items() if limit == 0)

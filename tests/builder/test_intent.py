@@ -1,4 +1,5 @@
 from deckbuilder.builder.intent import (
+    FEW,
     NameBook,
     NameEntry,
     fold,
@@ -96,3 +97,32 @@ def test_ignored_words_are_kept_and_an_empty_idea_is_not_understood() -> None:
     assert not spec.understood()  # type: ignore[attr-defined]
     assert parse("elfos e patos").understood()  # type: ignore[attr-defined]
     assert parse("um deck em Mardu").understood()  # type: ignore[attr-defined]
+
+
+def test_card_type_limits_in_portuguese_and_english() -> None:
+    for idea in (
+        "deck sem criaturas",
+        "comandante que não usa criaturas",
+        "sem nenhuma criatura",
+        "creatureless deck",
+        "deck with no creatures",
+    ):
+        spec = parse(idea)
+        assert spec.type_limits == {"Creature": 0}, idea  # type: ignore[attr-defined]
+        assert spec.understood(), idea  # type: ignore[attr-defined]
+        assert not spec.ignored, idea  # type: ignore[attr-defined]
+    assert parse("elfos com poucas criaturas").type_limits == {"Creature": FEW}  # type: ignore[attr-defined]
+    spec = parse("no máximo 5 criaturas e sem artefatos")
+    assert spec.type_limits == {"Creature": 5, "Artifact": 0}  # type: ignore[attr-defined]
+    assert spec.notes[0] == (  # type: ignore[attr-defined]
+        "Tipos de carta: no máximo 5 criaturas, sem artefatos (o comandante não conta)."
+    )
+    assert parse("guerreiros com foco no artefato").type_limits == {}  # type: ignore[attr-defined]
+
+
+def test_only_some_types_vetoes_the_others_and_keeps_the_theme() -> None:
+    spec = parse("só feitiços e instantâneas")
+    assert spec.type_limits == {  # type: ignore[attr-defined]
+        kind: 0 for kind in ("Creature", "Artifact", "Enchantment", "Planeswalker", "Battle")
+    }
+    assert [t.theme for t in spec.themes] == ["spellslinger"]  # type: ignore[attr-defined]

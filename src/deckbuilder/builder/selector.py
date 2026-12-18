@@ -53,6 +53,7 @@ class Context:
     rarity: Mapping[str, float]
     combos: Sequence[ComboInfo] = ()
     requests: Sequence[Request] = ()
+    type_limits: Mapping[str, int] = field(default_factory=dict)  # tipo → máximo no deck
 
 
 class _State:
@@ -65,6 +66,7 @@ class _State:
         self.roles: Counter[str] = Counter()
         self.provided: Counter[str] = Counter()
         self.consumed: Counter[str] = Counter()
+        self.types: Counter[str] = Counter()
         self.high = 0
 
     def add(self, card: Candidate) -> None:
@@ -78,6 +80,8 @@ class _State:
     def _count(self, card: Candidate, step: int) -> None:
         for role in card.roles:
             self.roles[role] += step
+        for kind in card.card.types:
+            self.types[kind] += step
         for theme in card.themes.provides:
             self.provided[theme] += step
         for theme in card.themes.consumes:
@@ -233,6 +237,11 @@ class Selector:
         report = brackets.analyze([*deck, info], ruleset, self._pairs(card, state))
         return bool(brackets.check(report, ruleset, self.context.bracket))
 
+    def over_limit(self, card: Candidate, state: _State) -> bool:
+        """Se a carta passa do limite de algum tipo pedido ("no máximo 5 criaturas")."""
+        limits = self.context.type_limits
+        return any(state.types[kind] >= limits[kind] for kind in card.card.types if kind in limits)
+
     def _pairs(self, card: Candidate, state: _State) -> list[str]:
         present = {card.oracle_id, *state.chosen, *(c.oracle_id for c in self.context.commanders)}
         return [combo.id for combo in self._two_card if combo.cards <= present]
@@ -269,6 +278,8 @@ class Selector:
             if card.card.cmc >= HIGH_MV and state.high >= MAX_HIGH_MV:
                 continue
             if required is not None and not card.roles & required:
+                continue
+            if self.over_limit(card, state):
                 continue
             value = scorer(card, state)
             if value > floor:

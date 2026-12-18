@@ -39,6 +39,11 @@ class BuildError(Exception):
     pass
 
 
+def vetoed(card: Candidate, spec: DeckSpec) -> bool:
+    """Carta de um tipo que o pedido deixou de fora ("sem criaturas")."""
+    return bool(card.card.types & spec.excluded_types())
+
+
 @dataclass(frozen=True)
 class Coverage:
     """Quanto do deck serve a um tema pedido, comparado à meta."""
@@ -185,7 +190,8 @@ class Builder:
                 raise BuildError("comandante fora do pool (banido ou sem versão em papel)")
             return chosen, []
         pool = load_candidates(self.session, spec.colors)
-        choice = choose_commander(pool, themes, spec.colors, requests)
+        deck_pool = [c for c in pool if not vetoed(c, spec)] if spec.excluded_types() else None
+        choice = choose_commander(pool, themes, spec.colors, requests, deck_pool)
         if choice is None:
             raise BuildError("nenhum comandante possível com essas cores")
         return [choice.chosen], [card for card, _ in choice.alternatives[:ALTERNATIVES]]
@@ -207,11 +213,13 @@ class Builder:
         self.progress("carregando as cartas")
         excluded = set(self._resolve(spec.exclude, "carta para excluir")) if spec.exclude else set()
         commander_ids = {c.oracle_id for c in commanders}
-        pool = [
+        legal = [
             card
             for card in load_candidates(self.session, identity)
             if card.oracle_id not in excluded | commander_ids
         ]
+        pool = [card for card in legal if not vetoed(card, spec)]
+        legal_ids = {card.oracle_id for card in legal}
         if ANY_TRIBE in requested:
             spec = _resolve_tribe(spec, commanders, pool)
             requests = build_requests([item.theme for item in spec.themes], archetype.targets)
@@ -222,6 +230,9 @@ class Builder:
             spec.include, self._resolve(spec.include, "carta pedida"), strict=True
         ):
             if oracle_id in commander_ids:
+                continue
+            if oracle_id in legal_ids and oracle_id not in by_id:
+                warnings.append(f"{name} ficou de fora: o pedido não quer cartas desse tipo.")
                 continue
             if oracle_id not in by_id:
                 warnings.append(
@@ -247,6 +258,7 @@ class Builder:
                 c for c in two_card_combos(self.session) if c.cards <= set(by_id) | commander_ids
             ],
             requests=requests,
+            type_limits=spec.type_limits,
         )
 
         self.progress("escolhendo as cartas")

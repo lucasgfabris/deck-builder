@@ -31,7 +31,9 @@ COLOR_WORDS = {
 }  # fmt: skip
 # Palavras que, antes de um nome de carta ou tema, dizem para deixá-lo de fora.
 _NEGATION = re.compile(
-    r"\b(?:sem|nada de|nao quero|exclua|excluir|tire|no|without)\s+(?:(?:o|a|os|as)\s+)?[\"“]?$"
+    r"\b(?:sem|nada de|nao quero|nao (?:usa|usar|use|joga|jogar|coloca|colocar)|exclua|excluir|"
+    r"tire|evite|evitar|no|without|(?:don't|do not) (?:use|play|run|want))"
+    r"\s+(?:(?:o|a|os|as)\s+)?[\"“]?$"
 )
 # Em português "no" é "em + o"; só vale como negação inglesa quando colado ao termo.
 _BRACKET = re.compile(r"\b(?:bracket|nivel)\s*(\d)\b")
@@ -42,6 +44,58 @@ MIN_TAG_CARDS = 15
 TAG = "tag:"
 # Tags de ciclo de coleção, de ódio e de errata não descrevem estratégia.
 _TAG_NOISE = ("cycle-", "hate-", "type-errata", "keyword-errata", "breaks-", "art-", "flavor-")
+
+# Tipos de carta que o pedido pode limitar ("sem criaturas", "poucos artefatos").
+CARD_TYPES = {
+    "Creature": ("criaturas", "criatura", "creatures", "creature"),
+    "Artifact": ("artefatos", "artefato", "artifacts", "artifact"),
+    "Enchantment": ("encantamentos", "encantamento", "enchantments", "enchantment"),
+    "Planeswalker": ("planeswalkers", "planeswalker"),
+    "Instant": (
+        "magicas instantaneas", "magica instantanea", "instantaneas", "instantanea", "instants",
+        "instant",
+    ),
+    "Sorcery": ("feiticos", "feitico", "sorceries", "sorcery"),
+    "Battle": ("batalhas", "batalha", "battles", "battle"),
+}  # fmt: skip
+TYPE_LABELS = {
+    "Creature": "criaturas",
+    "Artifact": "artefatos",
+    "Enchantment": "encantamentos",
+    "Planeswalker": "planeswalkers",
+    "Instant": "mágicas instantâneas",
+    "Sorcery": "feitiços",
+    "Battle": "batalhas",
+}
+FEW = 10  # "poucas criaturas"
+_TYPE_WORD = {fold_word: kind for kind, words in CARD_TYPES.items() for fold_word in words}
+_TYPE_ALT = "|".join(sorted(map(re.escape, _TYPE_WORD), key=len, reverse=True))
+_TYPE = rf"(?:(?:cartas?|cards?|spells?) (?:de |do tipo )?)?(?:{_TYPE_ALT})"
+_ARTICLE = r"(?:(?:o|a|os|as|nenhum|nenhuma|any|uma|um)\s+)?"
+# Em português "no" é "em + o" ("foco no artefato"): só vale antes de tipo em inglês.
+_ENGLISH_TYPE = (
+    "creatures?|artifacts?|enchantments?|planeswalkers?|instants?|sorcery|sorceries|battles?"
+)
+_NONE = re.compile(
+    rf"\b(?:sem|nenhum|nenhuma|zero|nada de|no(?= (?:{_ENGLISH_TYPE})\b)|without|"
+    r"nao (?:usa|usar|use|usando|tem|ter|tenha|quero|joga|jogar|coloca|colocar|bota|botar)|"
+    r"(?:don't|do not|doesn't|does not) (?:use|play|run|have|want))"
+    rf"\s+{_ARTICLE}(?P<type>{_TYPE})(?!\w)"
+)
+_LESS = re.compile(rf"\b(?P<type>{_TYPE_ALT})(?:less|-less)\b")  # "creatureless"
+_FEW_RE = re.compile(rf"\b(?:poucas|poucos|pouca|pouco|few|low)\s+(?P<type>{_TYPE})(?!\w)")
+_AT_MOST = re.compile(
+    r"\b(?:no maximo|ate|maximo de|max|at most|up to|no more than)\s+(?P<n>\d{1,2})\s+"
+    rf"(?P<type>{_TYPE})(?!\w)"
+)
+_ONLY = re.compile(
+    rf"\b(?:so|apenas|somente|only)\s+(?:(?:com|de|with)\s+)?(?P<types>(?:{_TYPE_ALT})"
+    rf"(?:\s*(?:,|e|ou|and|or)\s*(?:{_TYPE_ALT}))*)(?!\w)"
+)
+# Tipos que "só X" deixa de fora: os de mágica. Terreno nunca entra na conta.
+SPELL_TYPES = (
+    "Creature", "Artifact", "Enchantment", "Planeswalker", "Instant", "Sorcery", "Battle",
+)  # fmt: skip
 
 
 def fold(text: str) -> str:
@@ -151,6 +205,42 @@ def find_names(idea: str, book: NameBook, reserved: set[str]) -> tuple[list[Ment
     for start, end in sorted(taken, reverse=True):
         rest = rest[:start] + " " + rest[end:]
     return mentions, rest
+
+
+def _kinds(text: str) -> list[str]:
+    """Tipos citados no trecho, na ordem: "cartas de criatura" → ["Creature"]."""
+    return [_TYPE_WORD[found] for found in re.findall(rf"(?<!\w)(?:{_TYPE_ALT})(?!\w)", text)]
+
+
+def parse_type_limits(text: str) -> tuple[dict[str, int], str]:
+    """Limites por tipo de carta e o texto sem os trechos lidos. "Só X e Y" não apaga o trecho:
+    "só feitiços e instantâneas" também pede o tema de mágicas instantâneas."""
+    limits: dict[str, int] = {}
+
+    def limit(kind: str, value: int) -> None:
+        limits[kind] = min(limits.get(kind, value), value)
+
+    rest = text
+    for pattern, value in ((_NONE, 0), (_LESS, 0), (_FEW_RE, FEW), (_AT_MOST, None)):
+        for match in pattern.finditer(text):
+            amount = int(match["n"]) if value is None else value
+            for kind in _kinds(match["type"]):
+                limit(kind, amount)
+            rest = rest.replace(match[0], " ")
+    for match in _ONLY.finditer(rest):
+        allowed = set(_kinds(match["types"]))
+        for kind in SPELL_TYPES:
+            if kind not in allowed:
+                limit(kind, 0)
+    return limits, rest
+
+
+def type_limit_note(limits: Mapping[str, int]) -> str:
+    parts = [
+        f"sem {TYPE_LABELS[kind]}" if value == 0 else f"no máximo {value} {TYPE_LABELS[kind]}"
+        for kind, value in sorted(limits.items(), key=lambda item: SPELL_TYPES.index(item[0]))
+    ]
+    return f"Tipos de carta: {', '.join(parts)} (o comandante não conta)."
 
 
 def parse_colors(text: str) -> int | None:
@@ -391,7 +481,12 @@ def parse_idea(
 ) -> DeckSpec:
     terms = with_verb_forms(vocabulary_terms(ontology, tribes))
     mentions, rest = find_names(idea, book, set(terms) | set(GUILDS) | set(COLOR_WORDS))
-    spec = DeckSpec(idea=idea, bracket=default_bracket, colors=parse_colors(rest))
+    type_limits, rest = parse_type_limits(rest)
+    spec = DeckSpec(
+        idea=idea, bracket=default_bracket, colors=parse_colors(rest), type_limits=type_limits
+    )
+    if type_limits:
+        spec.notes.append(type_limit_note(type_limits))
 
     for mention in mentions:
         entry = mention.entry

@@ -1,7 +1,10 @@
 """R21: sem comandante no pedido, escolhe o que mais combina com os temas e as cores.
 
 Com mais de um tema pedido, o comandante precisa servir a todos (pesa o pior encaixe, não a
-soma), e as cores dele precisam ter cartas suficientes para fechar a meta de cada tema."""
+soma), e as cores dele precisam ter cartas suficientes para fechar a meta de cada tema.
+
+Com tipos de carta vetados ("sem criaturas"), as contas usam só o que sobra, e o comandante
+precisa achar ali cartas para os temas que ele mesmo pede."""
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -13,6 +16,7 @@ from deckbuilder.enrich.ontology import ANY_TRIBE, KEYWORD, TAG, TRIBAL
 
 ALTERNATIVES = 3
 MASKS = 32
+SUPPLY_TARGET = 30  # cartas de um tema, nas cores do comandante, para o encaixe ser pleno
 
 
 @dataclass(frozen=True)
@@ -73,11 +77,57 @@ class Depth:
         return min(min(found[r.theme] / (2 * r.target), 1.0) for r in self.requests)
 
 
+class _Providers:
+    """Quantas cartas fornecem cada tema dentro de cada identidade de cor."""
+
+    def __init__(self, pool: Sequence[Candidate]) -> None:
+        self._by_mask: list[Counter[str]] = [Counter() for _ in range(MASKS)]
+        for card in pool:
+            if not card.is_land:
+                self._by_mask[card.card.color_identity_mask & (MASKS - 1)].update(
+                    card.themes.provides
+                )
+        self._cache: dict[int, Counter[str]] = {}
+
+    def within(self, identity: int) -> Counter[str]:
+        identity &= MASKS - 1
+        if identity not in self._cache:
+            total: Counter[str] = Counter()
+            for mask in range(MASKS):
+                if mask & ~identity == 0:
+                    total.update(self._by_mask[mask])
+            self._cache[identity] = total
+        return self._cache[identity]
+
+
+class Supply:
+    """O que sobra de cada tema quando o pedido veta tipos de carta. Um tema que vive de
+    criaturas (aristocratas) perde a maior parte das cartas num deck sem criaturas."""
+
+    def __init__(self, pool: Sequence[Candidate], deck_pool: Sequence[Candidate]) -> None:
+        self._all = _Providers(pool)
+        self._kept = _Providers(deck_pool)
+
+    def fit(self, card: Candidate) -> float:
+        """0 a 1: pelos temas que o comandante pede, quantas cartas sobram e que parte delas."""
+        wanted = [t for t in card.themes.consumes if not t.startswith((KEYWORD, TAG))]
+        if not wanted:
+            return 0.0
+        identity = card.card.color_identity_mask
+        kept, every = self._kept.within(identity), self._all.within(identity)
+        total = 0.0
+        for theme in wanted:
+            if every[theme]:
+                total += min(kept[theme] / SUPPLY_TARGET, 1.0) * kept[theme] / every[theme]
+        return total / len(wanted)
+
+
 def commander_score(
     card: Candidate,
     themes: Mapping[str, float],
     requests: Sequence[Request] = (),
     depth: Depth | None = None,
+    supply: Supply | None = None,
 ) -> float:
     fit = sum(weight * theme_fit(card, theme) for theme, weight in themes.items())
     score = 3.0 * fit + 1.5 * card.popularity
@@ -86,6 +136,8 @@ def commander_score(
         score += 3.0 * min(theme_fit(card, r.theme) for r in asked)
     if depth is not None:
         score += 4.0 * depth.score(card.card.color_identity_mask)
+    if supply is not None:
+        score += 4.0 * supply.fit(card)
     return score
 
 
@@ -94,15 +146,19 @@ def choose_commander(
     themes: Mapping[str, float],
     identity: int | None,
     requests: Sequence[Request] = (),
+    deck_pool: Sequence[Candidate] | None = None,
 ) -> CommanderChoice | None:
-    """Com cores pedidas, só comandantes com exatamente essa identidade (se houver algum)."""
+    """Com cores pedidas, só comandantes com exatamente essa identidade (se houver algum).
+    `deck_pool` é o que pode entrar nas 99 quando difere de `pool` (tipos vetados)."""
     eligible = [card for card in pool if card.card.can_be_commander]
     if identity is not None:
         exact = [card for card in eligible if card.card.color_identity_mask == identity]
         eligible = exact or eligible
-    depth = Depth(pool, requests) if requests else None
+    cards = pool if deck_pool is None else deck_pool
+    depth = Depth(cards, requests) if requests else None
+    supply = Supply(pool, deck_pool) if deck_pool is not None else None
     ranked = sorted(
-        ((commander_score(card, themes, requests, depth), card) for card in eligible),
+        ((commander_score(card, themes, requests, depth, supply), card) for card in eligible),
         key=lambda item: (-item[0], item[1].name, str(item[1].oracle_id)),
     )
     if not ranked:

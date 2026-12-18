@@ -73,6 +73,7 @@ da ideia e por que cada carta entrou.
 | Mecânicas | 14 habilidades: trample/atropelar, flying/voar, lifelink, deathtouch, haste... |
 | Funções | ramp, compra, remoção, board wipe, tutores, counterspell, proteção, recursão |
 | Cartas | `quero "Sol Ring"`, "sem Craterhoof Behemoth" |
+| Tipos de carta | "sem criaturas", "não usa artefatos", "poucas criaturas", "no máximo 5 criaturas", "só feitiços e instantâneas", "creatureless". O comandante não conta. |
 | Bracket | "bracket 2" (de 1 a 5; o padrão é 3) |
 
 Verbos conjugados também valem ("goblins que **provocam**", "vampiros **atropelando**").
